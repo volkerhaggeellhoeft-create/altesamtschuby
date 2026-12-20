@@ -56,7 +56,8 @@ main { flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 
 
 .knopf { min-height: 48px; padding: 0 22px; border-radius: 24px; border: 2px solid var(--tinte); background: var(--karte);
   color: var(--tinte); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
-.knopf.haupt { background: var(--gelb); border-color: var(--gelb); }
+.knopf.haupt { background: var(--gruen); border-color: var(--gruen); color: #fff; }
+.knopf.haupt:hover, .knopf.gruen:hover { background: #14521F; border-color: #14521F; }
 .knopf.gruen { background: var(--gruen); border-color: var(--gruen); color: #fff; }
 .knopf.klein { min-height: 40px; padding: 0 14px; font-size: 16px; }
 
@@ -107,7 +108,8 @@ tr.inaktiv td { color: #6B7178; }
 fieldset.feld { border: 0; padding: 0; margin: 0 0 16px; }
 
 /* ---------- Navigation ---------- */
-.navi a.anmelden-knopf { background: var(--gelb); border-radius: 22px; padding: 10px 20px; font-weight: 700; }
+.navi a.anmelden-knopf { background: var(--gruen); color: #fff; border-radius: 22px; padding: 10px 20px; font-weight: 700; }
+.navi a.anmelden-knopf:hover { background: #14521F; }
 .klein-text { display: block; font-size: 15px; }
 .knopf.gross { min-height: 52px; padding: 0 26px; border-radius: 26px; }
 .knopf:disabled { opacity: .5; cursor: not-allowed; }

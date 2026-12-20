@@ -174,8 +174,8 @@ export async function darstellen(env, v) {
           ${v.kachel.zeilen.map(([k, w]) => `<tr>${k ? `<td style="padding:2px 16px 2px 0;color:#3F4A3F;font-weight:700;vertical-align:top;white-space:nowrap">${esc(k)}</td>` : ''}<td style="padding:2px 0;vertical-align:top" ${k ? '' : 'colspan="2"'}>${esc(w)}</td></tr>`).join('')}
         </table></td></tr></table>` : '';
   const knopf = v.knopf?.url ? `
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#FFCC00;border-radius:24px">
-      <a href="${esc(v.knopf.url)}" style="display:inline-block;padding:13px 26px;font-weight:700;font-size:16px;color:#141414;text-decoration:none">${esc(v.knopf.text)}</a>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#1B6B2A;border-radius:24px">
+      <a href="${esc(v.knopf.url)}" style="display:inline-block;padding:13px 26px;font-weight:700;font-size:16px;color:#FFFFFF;text-decoration:none">${esc(v.knopf.text)}</a>
     </td></tr></table>` : '';
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(v.betreff)}</title></head>
 <body style="margin:0;padding:0;background:#F6F7F2;font-family:'Atkinson Hyperlegible',Arial,sans-serif">
