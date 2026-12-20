@@ -38,3 +38,13 @@ Nicht lokal prüfbar: Datenleck-Prüfung (Netz im Testsystem gesperrt, greift au
 - Mails sind vorbereitet (`src/lib/mail.js`), der Versand über Gmail folgt in Teil B. Bis dahin zeigt das Testsystem Links direkt an.
 
 Lokal getestet: Buchung mit Prüfungen (Vergangenheit, Nutzungszeit, Pflichtfelder, CSRF), Rechte (Bucher ohne Freigabeseite), Kollision mit Übergabe an die Bürgermeisterin und automatischer Ablehnung, Sichtbarkeit (geplant blass, nicht öffentlich nur „Gebucht“, geplant und nicht öffentlich unsichtbar), Kalenderdatei mit Sommer- und Winterzeit, Registrierung mit Doppelfreigabe bis zur ersten Anmeldung, endgültige Ablehnung.
+
+## Schritt 3 Teil B (Mails, Newsletter, Erinnerungen)
+
+- Versand über Gmail mit App-Passwort (SMTP über TLS, Port 465), siehe `ANLEITUNG-CLOUDFLARE.md`. Code: `src/lib/smtp.js`, `mime.js`, `vorlagen.js`, `mail.js`.
+- Alle Mails im Kacheldesign (HTML und Text), bei Terminen mit Kalenderdatei. Catering-Anfragen mit Antwortadresse der anfragenden Person und Kopie an sie; bei Absage bekommt der Anbieter eine Absage.
+- Fehlgeschlagene Mails landen im Mailausgang (`mail_ausgang`) und werden alle 10 Minuten erneut versucht.
+- Newsletter `/newsletter` mit Bestätigungslink und Ein-Klick-Abmeldung (Adresse wird gelöscht). Täglich eine Sammelmail mit neuen öffentlichen Veranstaltungen.
+- Täglich (05:00 UTC): Erinnerung an offene Anfragen, Erinnerung an Termine, Newsletter, Aufräumen (unbestätigte Anmeldungen, alte Mails, abgelaufene Links).
+
+Lokal getestet mit einem Test-Mailserver: Passwort vergessen, Newsletter mit Bestätigung und Abmeldung, neue Anfrage an Gebäudemanager und Bürgermeisterin, Freigabe mit Kalenderdatei, Catering-Anfrage mit Antwortadresse und Kopie, täglicher Lauf, Wiederholung nach Ausfall des Mailservers. Der echte Versand über Gmail lässt sich erst auf Cloudflare prüfen.

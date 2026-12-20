@@ -14,3 +14,14 @@ migrations_dir = "migrations"
 
 [vars]
 UMGEBUNG = "test"
+# Adresse der Seite, z. B. "https://raum.altes-amt-schuby.de" (für Links in Mails, die zeitgesteuert verschickt werden)
+BASIS_URL = ""
+# Mailversand über Gmail. Das App-Passwort kommt als Geheimnis dazu: npx wrangler secret put SMTP_PASSWORT
+SMTP_HOST = "smtp.gmail.com"
+SMTP_PORT = "465"
+SMTP_BENUTZER = "altesamtschuby@gmail.com"
+
+# Zeitsteuerung: alle 10 Minuten Mailausgang abarbeiten, täglich 05:00 UTC (6 bzw. 7 Uhr in Schuby)
+# Erinnerungen, Newsletter und Aufräumen
+[triggers]
+crons = ["*/10 * * * *", "0 5 * * *"]

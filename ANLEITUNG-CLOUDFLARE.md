@@ -1,11 +1,11 @@
 # Anleitung: Raumverwaltung auf Cloudflare bringen
 
-Stand Schritt 2 (Datenbank und Pflegetool), 20.12.2026. Die Anleitung braucht keine Vorkenntnisse. Alle Befehle werden in einem Terminal (Windows: „Eingabeaufforderung“ oder „PowerShell“, Mac: „Terminal“) im entpackten Ordner `raumverwaltung` eingegeben.
+Stand Schritt 3 Teil B (mit Mailversand über Gmail), 20.12.2026. Die Anleitung braucht keine Vorkenntnisse. Alle Befehle werden in einem Terminal (Windows: „Eingabeaufforderung“ oder „PowerShell“, Mac: „Terminal“) im entpackten Ordner `raumverwaltung` eingegeben.
 
 ## Einmalig vorbereiten
 
 1. **Node.js installieren:** von [nodejs.org](https://nodejs.org) die Version „LTS“ herunterladen und installieren.
-2. **Ordner entpacken:** `raumverwaltung-schritt2.zip` entpacken, z. B. nach `Dokumente\raumverwaltung`.
+2. **Ordner entpacken:** die ZIP-Datei der Raumverwaltung entpacken, z. B. nach `Dokumente\raumverwaltung`.
 3. **Terminal im Ordner öffnen** und Werkzeuge laden:
    ```
    npm install
@@ -27,7 +27,7 @@ Stand Schritt 2 (Datenbank und Pflegetool), 20.12.2026. Die Anleitung braucht ke
    ```
    npm run db:cloudflare
    ```
-   Am Ende stehen drei grüne Haken.
+   Am Ende steht bei jeder Datei ein grüner Haken.
 
 ## Ersteinrichtung freischalten und veröffentlichen
 
@@ -36,7 +36,8 @@ Stand Schritt 2 (Datenbank und Pflegetool), 20.12.2026. Die Anleitung braucht ke
    npx wrangler secret put EINRICHTUNG_SCHLUESSEL
    ```
    Das Terminal fragt nach dem Wert. Eingeben und Enter.
-9. Veröffentlichen:
+9. Mailversand einrichten (Abschnitt „Mailversand über Gmail“ unten). Das geht auch später; bis dahin verschickt die Seite keine Mails.
+10. Veröffentlichen:
    ```
    npm run veroeffentlichen
    ```
@@ -44,14 +45,37 @@ Stand Schritt 2 (Datenbank und Pflegetool), 20.12.2026. Die Anleitung braucht ke
 
 ## Ersten Administrator anlegen
 
-10. Im Browser öffnen: `https://<adresse>/einrichtung?schluessel=<ihr-einrichtungsschluessel>`
-11. Name, E-Mail und Passwort eingeben. Die Seite zeigt danach Ihre **Zugangskennung**. Ab jetzt ist die Einrichtungsseite gesperrt.
-12. Unter **Anmelden** mit Kennung und Passwort anmelden. Im **Pflegetool** können Sie jetzt:
+11. Im Browser öffnen: `https://<adresse>/einrichtung?schluessel=<ihr-einrichtungsschluessel>`
+12. Name, E-Mail und Passwort eingeben. Die Seite zeigt danach Ihre **Zugangskennung**. Ab jetzt ist die Einrichtungsseite gesperrt.
+13. Unter **Anmelden** mit Kennung und Passwort anmelden. Im **Pflegetool** können Sie jetzt:
     - Gebäude und Räume erfassen (mit Barrierefreiheit und Besonderheiten),
     - Vereine und ihre Ansprechpersonen prüfen und ergänzen,
     - Catering-Kontakte anlegen,
-    - Gebäudemanager und Bürgermeisterin unter **Personen und Rollen** anlegen. Danach „Einladungslink erzeugen“ und den Link persönlich weitergeben (Mailversand kommt in Schritt 3).
+    - Gebäudemanager und Bürgermeisterin unter **Personen und Rollen** anlegen. Danach „Einladungslink erzeugen“. Ist der Mailversand eingerichtet, geht der Link per Mail raus, sonst zeigt die Seite ihn zum persönlichen Weitergeben an.
     - Nutzungsregeln und Rauminformationen unter **Einstellungen und Texte** eintragen.
+
+## Mailversand über Gmail
+
+Die Seite verschickt Mails über das Konto **altesamtschuby@gmail.com**. Dafür braucht sie ein **App-Passwort**. Das ist ein eigenes Passwort nur für die Raumverwaltung; das normale Gmail-Passwort bleibt geheim.
+
+1. Im Browser mit **altesamtschuby@gmail.com** bei Google anmelden.
+2. Unter [myaccount.google.com/security](https://myaccount.google.com/security) die **Bestätigung in zwei Schritten** einschalten (zum Beispiel mit Ihrem Handy). Ohne sie gibt es keine App-Passwörter.
+3. [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) öffnen. Als Namen `Raumverwaltung` eingeben und **Erstellen** klicken.
+4. Google zeigt ein Passwort aus 16 Buchstaben, **nur einmal**. Gleich weiter zu Schritt 5, nicht irgendwo abspeichern.
+5. Im Terminal im Ordner der Raumverwaltung:
+   ```
+   npx wrangler secret put SMTP_PASSWORT
+   ```
+   Das App-Passwort eingeben (die Leerzeichen dürfen weg) und Enter. Cloudflare speichert es verschlüsselt.
+6. In `wrangler.toml` bei `BASIS_URL` die Adresse der Seite eintragen, zum Beispiel `BASIS_URL = "https://raumverwaltung-altes-amt.<ihr-name>.workers.dev"` (später die eigene Domain). Sie wird für die Links in den zeitgesteuerten Mails gebraucht.
+7. `npm run veroeffentlichen`.
+8. Test: Unter **Passwort vergessen** die eigene Kennung eingeben. Nach kurzer Zeit kommt die Mail an.
+
+Gut zu wissen:
+- **Wird das Gmail-Passwort geändert, löscht Google alle App-Passwörter.** Dann Schritte 3 bis 5 wiederholen.
+- Gmail erlaubt etwa 500 Mails am Tag. Der Newsletter geht deshalb einmal täglich gesammelt raus, nicht bei jedem Termin.
+- Kann eine Mail nicht sofort verschickt werden, versucht die Seite es alle 10 Minuten erneut (bis zu 5 Mal).
+- Zeitgesteuert laufen: alle 10 Minuten der Mailausgang, täglich um 6 Uhr (Sommerzeit 7 Uhr) Erinnerungen an offene Anfragen, Erinnerungen an Termine und der Newsletter. Die Fristen stehen im Pflegetool unter **Einstellungen und Texte**.
 
 ## Bitte direkt nach dem ersten Veröffentlichen prüfen
 
@@ -69,4 +93,4 @@ Stand Schritt 2 (Datenbank und Pflegetool), 20.12.2026. Die Anleitung braucht ke
 npm run db:lokal
 npm run lokal
 ```
-Dann `http://localhost:8787` öffnen. Für die Ersteinrichtung lokal eine Datei `.dev.vars` mit der Zeile `EINRICHTUNG_SCHLUESSEL=test` anlegen.
+Dann `http://localhost:8787` öffnen. Für die Ersteinrichtung lokal eine Datei `.dev.vars` mit der Zeile `EINRICHTUNG_SCHLUESSEL=test` anlegen. Ohne `SMTP_PASSWORT` in dieser Datei verschickt die lokale Version keine Mails und zeigt die Links direkt an.

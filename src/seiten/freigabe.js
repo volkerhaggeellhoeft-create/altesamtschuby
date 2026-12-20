@@ -165,9 +165,12 @@ export async function terminEntscheiden(request, env, sitzung, idText) {
   const caterer = (await env.DB.prepare(
     'SELECT k.* FROM termin_catering tc JOIN kontakt k ON k.id = tc.kontakt_id WHERE tc.termin_id = ? AND tc.gesendet_am IS NULL'
   ).bind(t.id).all()).results;
+  let cateringGesendet = 0;
   for (const k of caterer) {
     if (k.email && await mailSenden(env, { an: k.email, art: 'catering_anfrage', kontakt: k, termin: t })) {
       await env.DB.prepare(`UPDATE termin_catering SET gesendet_am = datetime('now') WHERE termin_id = ? AND kontakt_id = ?`).bind(t.id, k.id).run();
+      await mailSenden(env, { an: t.kontakt_email, art: 'catering_kopie', kontakt: k, termin: t }); // Kopie an die anfragende Person
+      cateringGesendet++;
     }
   }
 
@@ -180,8 +183,10 @@ export async function terminEntscheiden(request, env, sitzung, idText) {
     const b = await env.DB.prepare('SELECT * FROM person WHERE id = ?').bind(k.bucher_id).first();
     await mailSenden(env, { an: b.email, art: 'termin_abgelehnt', person: b, termin: { ...k, ablehnungsgrund: GRUND_VERGEBEN } });
   }
-  // Newsletter für neue öffentliche Termine folgt in Teil B.
-  const offeneCatering = caterer.length ? ' Die Catering-Anfragen werden verschickt, sobald der Mailversand eingerichtet ist.' : '';
+  // Neue öffentliche Termine gehen mit dem täglichen Newsletter raus (zeitgesteuert).
+  const offeneCatering = caterer.length > cateringGesendet
+    ? ` ${caterer.length - cateringGesendet} Catering-Anfrage(n) konnten nicht verschickt werden (Mailversand nicht eingerichtet oder keine E-Mail-Adresse beim Anbieter).`
+    : caterer.length ? ` Die Catering-Anfrage ist an ${caterer.length} Anbieter verschickt.` : '';
   return zurueck('ok', `„${t.titel}“ ist freigegeben.${verlierer.length ? ` ${verlierer.length} andere Anfrage(n) zur selben Zeit wurden abgelehnt.` : ''}${offeneCatering}`);
 }
 

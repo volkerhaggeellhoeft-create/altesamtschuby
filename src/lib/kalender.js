@@ -1,0 +1,39 @@
+// Kalenderdateien (.ics, RFC 5545) für Termine – für den Download und als Mailanhang.
+import { alsUtcIcs } from './zeit.js';
+
+const icsText = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const enc = new TextEncoder();
+
+// Zeilen über 75 Byte umbrechen
+function falten(zeile) {
+  if (enc.encode(zeile).length <= 75) return zeile;
+  const teile = [];
+  let rest = zeile, max = 75;
+  while (enc.encode(rest).length > max) {
+    let n = Math.min(rest.length, max);
+    while (enc.encode(rest.slice(0, n)).length > max) n--;
+    teile.push(rest.slice(0, n));
+    rest = rest.slice(n);
+    max = 74;
+  }
+  teile.push(rest);
+  return teile.join('\r\n ');
+}
+
+// t: Termin mit raum_name; g: Gebäude; titel/beschreibung: was angezeigt werden darf
+export function icsFuerTermin({ t, g, titel, beschreibung = '', url = '', host = 'raumverwaltung', abgesagt = false }) {
+  const stempel = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const ort = [t.raum_name, g?.bezeichnung, g?.strasse, `${g?.plz || ''} ${g?.ort || ''}`.trim()].filter(Boolean).join(', ');
+  const zeilen = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gemeinde Schuby//Raumverwaltung Altes Amt//DE', 'CALSCALE:GREGORIAN',
+    `METHOD:${abgesagt ? 'CANCEL' : 'PUBLISH'}`,
+    'BEGIN:VEVENT', `UID:termin-${t.id}@${host}`, `DTSTAMP:${stempel}`, `SEQUENCE:${abgesagt ? 1 : 0}`,
+    `DTSTART:${alsUtcIcs(t.datum, t.beginn)}`, `DTEND:${alsUtcIcs(t.datum, t.ende)}`,
+    `SUMMARY:${icsText(titel)}`, `LOCATION:${icsText(ort)}`,
+    ...(beschreibung ? [`DESCRIPTION:${icsText(beschreibung)}`] : []),
+    ...(url ? [`URL:${url}`] : []),
+    `STATUS:${abgesagt ? 'CANCELLED' : 'CONFIRMED'}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  return zeilen.map(falten).join('\r\n') + '\r\n';
+}

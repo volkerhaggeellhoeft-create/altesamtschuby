@@ -1,6 +1,8 @@
 // Öffentliche Raumübersicht (ohne Anmeldung): Tag, Woche, Liste. Dazu Termindetails und Kalenderdatei (.ics).
 import { html, seite } from '../lib/html.js';
-import { jetzt, istDatum, plusTage, wochenbeginn, datumLang, datumKurz, wochentagKurz, monatKurz, minuten, alsUtcIcs } from '../lib/zeit.js';
+import { newsletterKasten } from './newsletter.js';
+import { jetzt, istDatum, plusTage, wochenbeginn, datumLang, datumKurz, wochentagKurz, monatKurz, minuten } from '../lib/zeit.js';
+import { icsFuerTermin } from '../lib/kalender.js';
 import { termineZeitraum, terminLaden, sichtbar, STATUS_TEXT } from '../lib/termine.js';
 
 // Tagesraster: 07:00 bis 23:00 Uhr in Viertelstunden (64 Spalten, Klassen gs-/gw- in app.css)
@@ -147,7 +149,8 @@ export async function startseite(request, env, sitzung) {
     </div>
   </div>
   ${ansicht === 'tag' ? tagAnsicht(raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
-  ${legende()}`;
+  ${legende()}
+  ${newsletterKasten()}`;
   return seite({ titel: 'Veranstaltungen', person, aktiv: 'start', umgebung: env.UMGEBUNG, inhalt });
 }
 
@@ -185,41 +188,14 @@ export async function terminSeite(request, env, sitzung, idText, nichtGefunden) 
     </div>` });
 }
 
-const icsText = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-function falten(zeile) {
-  // Zeilen über 75 Byte nach RFC 5545 umbrechen
-  const bytes = new TextEncoder().encode(zeile);
-  if (bytes.length <= 75) return zeile;
-  const teile = [];
-  let rest = zeile;
-  let max = 75;
-  while (new TextEncoder().encode(rest).length > max) {
-    let n = Math.min(rest.length, max);
-    while (new TextEncoder().encode(rest.slice(0, n)).length > max) n--;
-    teile.push(rest.slice(0, n));
-    rest = rest.slice(n);
-    max = 74;
-  }
-  teile.push(rest);
-  return teile.join('\r\n ');
-}
-
 export async function terminIcs(request, env, sitzung, idText, nichtGefunden) {
   const t = await sichtbarerTermin(env, sitzung, idText);
   if (!t || t.status !== 'belegt') return nichtGefunden();
   const g = await env.DB.prepare('SELECT * FROM gebaeude WHERE id = ?').bind(t.gebaeude_id).first();
-  const host = new URL(request.url).hostname;
-  const stempel = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-  const ort = [t.raum_name, g.bezeichnung, g.strasse, `${g.plz} ${g.ort}`.trim()].filter(Boolean).join(', ');
-  const zeilen = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gemeinde Schuby//Raumverwaltung Altes Amt//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT', `UID:termin-${t.id}@${host}`, `DTSTAMP:${stempel}`,
-    `DTSTART:${alsUtcIcs(t.datum, t.beginn)}`, `DTEND:${alsUtcIcs(t.datum, t.ende)}`,
-    `SUMMARY:${icsText(t.anzeige)}`, `LOCATION:${icsText(ort)}`,
-    `DESCRIPTION:${icsText([t.verein_anzeige, t.verdeckt ? '' : t.beschreibung].filter(Boolean).join('\n'))}`,
-    `URL:${new URL(`/termin/${t.id}`, request.url).href}`, 'END:VEVENT', 'END:VCALENDAR',
-  ];
-  return new Response(zeilen.map(falten).join('\r\n') + '\r\n', { headers: {
+  const ics = icsFuerTermin({ t, g, titel: t.anzeige, host: new URL(request.url).hostname,
+    beschreibung: [t.verein_anzeige, t.verdeckt ? '' : t.beschreibung].filter(Boolean).join('\n'),
+    url: new URL(`/termin/${t.id}`, request.url).href });
+  return new Response(ics, { headers: {
     'Content-Type': 'text/calendar; charset=utf-8',
     'Content-Disposition': `attachment; filename="termin-${t.id}.ics"`,
     'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',

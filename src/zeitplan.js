@@ -1,0 +1,71 @@
+// Zeitgesteuerte Aufgaben (Cron): Mailausgang, Erinnerungen, Newsletter, Aufräumen.
+import { einstellung, protokollieren } from './lib/anmeldung.js';
+import { mailSenden, mailVormerken, anRollen, ausgangAbarbeiten, mailKonfiguriert } from './lib/mail.js';
+import { jetzt, plusTage } from './lib/zeit.js';
+
+const AUSWAHL = `SELECT t.*, r.bezeichnung AS raum_name, v.name AS verein_name
+  FROM termin t JOIN raum r ON r.id = t.raum_id LEFT JOIN verein v ON v.id = t.verein_id`;
+
+export async function taeglich(env) {
+  const ergebnis = { offen: 0, erinnert: 0, newsletter: 0 };
+  const heute = jetzt().datum;
+  const mitMail = mailKonfiguriert(env) && env.BASIS_URL;
+  if (mailKonfiguriert(env) && !env.BASIS_URL) console.warn('BASIS_URL fehlt in wrangler.toml: zeitgesteuerte Mails werden nicht verschickt.');
+
+  if (mitMail) {
+    // 1. Offene Anfragen, die länger als die eingestellte Frist warten -> Gebäudemanager und Bürgermeisterin
+    const tage = Number(await einstellung(env, 'erinnerung_offen_tage', '2'));
+    if (tage > 0) {
+      const anfragen = (await env.DB.prepare(`${AUSWAHL} WHERE t.status = 'geplant' AND t.datum >= ? AND t.erstellt_am <= datetime('now', ?) ORDER BY t.datum, t.beginn`)
+        .bind(heute, `-${tage} days`).all()).results;
+      if (anfragen.length) { await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'erinnerung_offen', anfragen, tage }); ergebnis.offen = anfragen.length; }
+    }
+
+    // 2. Erinnerung an die buchende Person vor dem Termin
+    const vorlauf = Number(await einstellung(env, 'erinnerung_termin_tage', '1'));
+    if (vorlauf > 0) {
+      const termine = (await env.DB.prepare(`SELECT t.*, p.email, p.vorname, p.nachname FROM termin t JOIN person p ON p.id = t.bucher_id
+          WHERE t.status = 'belegt' AND t.erinnert_am IS NULL AND t.datum BETWEEN ? AND ?`).bind(heute, plusTage(heute, vorlauf)).all()).results;
+      for (const t of termine) {
+        await mailSenden(env, { an: t.email, art: 'termin_erinnerung', person: t, termin: { id: t.id } });
+        await env.DB.prepare(`UPDATE termin SET erinnert_am = datetime('now') WHERE id = ?`).bind(t.id).run();
+        ergebnis.erinnert++;
+      }
+    }
+
+    // 3. Newsletter: neue öffentliche, freigegebene Veranstaltungen einmal am Tag gesammelt
+    if ((await einstellung(env, 'newsletter_aktiv', '1')) === '1') {
+      const neue = (await env.DB.prepare(`${AUSWAHL} WHERE t.status = 'belegt' AND t.oeffentlich = 1 AND t.newsletter_am IS NULL AND t.datum >= ? ORDER BY t.datum, t.beginn`)
+        .bind(heute).all()).results;
+      if (neue.length) {
+        const empfaenger = (await env.DB.prepare(`SELECT * FROM newsletter WHERE status = 'aktiv'`).all()).results;
+        for (const n of empfaenger) {
+          const abmeldeUrl = `${env.BASIS_URL}/newsletter/abmelden?id=${n.id}&s=${encodeURIComponent(n.abmelde_schluessel)}`;
+          await mailVormerken(env, { an: n.email, art: 'newsletter_neu', termine: neue, abmeldeUrl });
+        }
+        await env.DB.batch(neue.map((t) => env.DB.prepare(`UPDATE termin SET newsletter_am = datetime('now') WHERE id = ?`).bind(t.id)));
+        ergebnis.newsletter = empfaenger.length;
+        await protokollieren(env, null, 'newsletter', null, `Newsletter mit ${neue.length} Veranstaltung(en) an ${empfaenger.length} Empfänger vorgemerkt`);
+      }
+    }
+  }
+
+  // 4. Aufräumen (Datenschutz: nichts länger speichern als nötig)
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM newsletter WHERE status = 'offen' AND erstellt_am < datetime('now', '-48 hours')`),
+    env.DB.prepare(`DELETE FROM registrierung WHERE status = 'email_offen' AND erstellt_am < datetime('now', '-7 days')`),
+    env.DB.prepare(`DELETE FROM mail_ausgang WHERE status = 'gesendet' AND gesendet_am < datetime('now', '-30 days')`),
+    env.DB.prepare(`DELETE FROM token WHERE laeuft_ab < datetime('now', '-7 days')`),
+    env.DB.prepare(`DELETE FROM sitzung WHERE laeuft_ab < datetime('now')`),
+  ]);
+  return ergebnis;
+}
+
+export async function zeitgesteuert(event, env) {
+  if (event.cron === '0 5 * * *') {
+    const e = await taeglich(env);
+    console.log('Täglicher Lauf:', JSON.stringify(e));
+  }
+  const a = await ausgangAbarbeiten(env);
+  if (a.gesendet || a.fehler) console.log('Mailausgang:', JSON.stringify(a));
+}

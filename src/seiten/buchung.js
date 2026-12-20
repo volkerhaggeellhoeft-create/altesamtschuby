@@ -3,7 +3,7 @@ import { html, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz } from '../lib/zeit.js';
 import { konflikte, STATUS_TEXT } from '../lib/termine.js';
-import { anRollen } from '../lib/mail.js';
+import { anRollen, mailSenden } from '../lib/mail.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VORLAUF_TAGE = 548; // höchstens etwa 18 Monate im Voraus
@@ -181,6 +181,13 @@ export async function absagen(request, env, sitzung, idText) {
   if (!t || !['geplant', 'belegt'].includes(t.status) || t.datum < jetzt().datum) return weiter('/meine-termine?fehler=' + encodeURIComponent('Dieser Termin kann nicht mehr abgesagt werden.'));
   await env.DB.prepare(`UPDATE termin SET status = 'abgesagt', geaendert_am = datetime('now') WHERE id = ?`).bind(t.id).run();
   await protokollieren(env, sitzung.person.id, 'termin', t.id, t.status === 'geplant' ? 'Anfrage zurückgezogen' : 'abgesagt');
-  if (t.status === 'belegt') await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'termin_abgesagt', termin: t });
+  if (t.status === 'belegt') {
+    await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'termin_abgesagt', termin: t });
+    // Catering-Anbieter, die schon angefragt wurden, erfahren von der Absage
+    const caterer = (await env.DB.prepare(
+      'SELECT k.* FROM termin_catering tc JOIN kontakt k ON k.id = tc.kontakt_id WHERE tc.termin_id = ? AND tc.gesendet_am IS NOT NULL'
+    ).bind(t.id).all()).results;
+    for (const k of caterer) if (k.email) await mailSenden(env, { an: k.email, art: 'catering_absage', kontakt: k, termin: t });
+  }
   return weiter(`/meine-termine?ok=${encodeURIComponent(`Der Termin „${t.titel}“ am ${datumLang(t.datum)} ist abgesagt.`)}`);
 }

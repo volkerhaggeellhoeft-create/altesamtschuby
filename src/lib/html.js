@@ -43,6 +43,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
         ${person.darf('pflege.gebaeude') ? punkt('/pflege', 'Pflegetool', 'pflege') : ''}
         <span class="wer">${person.vorname} ${person.nachname}</span>
         <a href="/abmelden">Abmelden</a>` : html`
+        ${punkt('/newsletter', 'Newsletter', 'newsletter')}
         ${punkt('/registrieren', 'Raumbuchung beantragen', 'registrieren')}
         <a class="anmelden-knopf" href="/anmelden" ${aktiv === 'anmelden' ? roh('aria-current="page"') : ''}>Anmelden</a>`}`;
 

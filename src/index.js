@@ -8,6 +8,8 @@ import * as registrierung from './seiten/registrierung.js';
 import * as buchung from './seiten/buchung.js';
 import * as freigabe from './seiten/freigabe.js';
 import * as uebersicht from './seiten/uebersicht.js';
+import * as newsletter from './seiten/newsletter.js';
+import { zeitgesteuert } from './zeitplan.js';
 
 async function rechtstext(env, sitzung, titel, absaetze) {
   const anbieter = await einstellung(env, 'impressum_anbieter', '');
@@ -30,6 +32,11 @@ async function bearbeite(request, env) {
     const fehlt = () => nichtGefunden(env, sitzung);
     return terminPfad[2] ? uebersicht.terminIcs(request, env, sitzung, terminPfad[1], fehlt) : uebersicht.terminSeite(request, env, sitzung, terminPfad[1], fehlt);
   }
+
+  // Newsletter (öffentlich)
+  if (pfad === '/newsletter') return m === 'POST' ? newsletter.newsletterAnmelden(request, env, sitzung) : newsletter.newsletterSeite(request, env, sitzung);
+  if (pfad === '/newsletter/bestaetigen') return newsletter.newsletterBestaetigen(request, env, sitzung);
+  if (pfad === '/newsletter/abmelden') return newsletter.newsletterAbmelden(request, env, sitzung);
 
   // Registrierung als Bucher (öffentlich)
   if (pfad === '/registrieren') return m === 'POST' ? registrierung.registrieren(request, env, sitzung) : registrierung.registrierenSeite(request, env, sitzung);
@@ -92,7 +99,9 @@ function nichtGefunden(env, sitzung) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    // Ohne eingetragene BASIS_URL gilt die Adresse, unter der die Seite gerade aufgerufen wird.
+    env = { ...env, BASIS_URL: (env.BASIS_URL || new URL(request.url).origin).replace(/\/+$/, '') };
     try {
       return await bearbeite(request, env);
     } catch (e) {
@@ -100,5 +109,9 @@ export default {
       return seite({ titel: 'Fehler', umgebung: env.UMGEBUNG, status: 500,
         inhalt: html`<div class="karte schmal"><h1>Es ist ein Fehler aufgetreten</h1><p>Bitte versuchen Sie es später erneut.</p></div>` });
     }
+  },
+  async scheduled(event, env, ctx) {
+    env = { ...env, BASIS_URL: (env.BASIS_URL || '').replace(/\/+$/, '') };
+    ctx.waitUntil(zeitgesteuert(event, env));
   },
 };
