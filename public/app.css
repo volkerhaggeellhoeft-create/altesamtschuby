@@ -36,7 +36,7 @@ a { color: var(--gruen-text); } a:hover { color: #0F3D17; }
 .sprung { position: absolute; left: 16px; top: -60px; background: var(--karte); padding: 8px 12px; }
 .sprung:focus { top: 8px; }
 
-.kopf { background: var(--karte); border-bottom: 3px solid var(--gelb); }
+.kopf { background: var(--karte); border-bottom: 3px solid var(--gruen); }
 .kopf-innen { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .marke { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--tinte); }
 .marke img { width: 52px; height: 57px; }
@@ -99,7 +99,7 @@ tr.inaktiv td { color: #6B7178; }
 .fuss { background: var(--tinte); color: #fff; }
 .fuss-innen { max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 16px; }
 .fuss a { color: #fff; }
-.testband { background: var(--gelb); text-align: center; font-weight: 700; padding: 4px; font-size: 15px; }
+.testband { background: var(--gruen); color: #fff; text-align: center; font-weight: 700; padding: 4px; font-size: 15px; }
 .zeile.oben { align-items: flex-start; }
 .breit { flex: 1 1 420px; }
 .seitlich { flex: 1 1 320px; }
@@ -176,7 +176,7 @@ legend h2 { margin-bottom: 8px; }
 .woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 @media (max-width: 960px) { .woche { grid-template-columns: minmax(0, 1fr); } }
 .woche-tag { background: var(--karte); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 14px; min-height: 140px; }
-.woche-tag.heute { outline: 3px solid var(--gelb); }
+.woche-tag.heute { outline: 3px solid var(--gruen); }
 .woche-tag h3 { font-size: 18px; font-family: inherit; }
 .woche-tag h3 a { color: var(--tinte); }
 .eintraege { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -206,8 +206,8 @@ legend h2 { margin-bottom: 8px; }
 .anfrage.kollision { border: 2px solid var(--rot); }
 .anfrage h3 { margin-bottom: 4px; }
 .anfrage .hinweis ul { margin: 6px 0; }
-.zahl { display: inline-block; min-width: 32px; padding: 0 10px; border-radius: 16px; background: var(--gelb); font-size: 18px; text-align: center; vertical-align: middle; }
-.marke-status.geplant { background: #FFF6CC; color: #5C4A00; }
+.zahl { display: inline-block; min-width: 32px; padding: 0 10px; border-radius: 16px; background: var(--gruen); color: #fff; font-size: 18px; text-align: center; vertical-align: middle; }
+.marke-status.geplant { background: #EEF0EB; color: var(--tinte); border: 1px dashed #6B7178; }
 .marke-status.belegt { background: #E6F0E8; color: var(--gruen-text); }
 .marke-status.abgelehnt { background: #FCEDEC; color: var(--rot); }
 .marke-status.abgesagt { background: #EEE; color: #555; }
@@ -218,7 +218,7 @@ legend h2 { margin-bottom: 8px; }
 .gw-1{grid-column-end:span 1} .gw-2{grid-column-end:span 2} .gw-3{grid-column-end:span 3} .gw-4{grid-column-end:span 4} .gw-5{grid-column-end:span 5} .gw-6{grid-column-end:span 6} .gw-7{grid-column-end:span 7} .gw-8{grid-column-end:span 8} .gw-9{grid-column-end:span 9} .gw-10{grid-column-end:span 10} .gw-11{grid-column-end:span 11} .gw-12{grid-column-end:span 12} .gw-13{grid-column-end:span 13} .gw-14{grid-column-end:span 14} .gw-15{grid-column-end:span 15} .gw-16{grid-column-end:span 16} .gw-17{grid-column-end:span 17} .gw-18{grid-column-end:span 18} .gw-19{grid-column-end:span 19} .gw-20{grid-column-end:span 20} .gw-21{grid-column-end:span 21} .gw-22{grid-column-end:span 22} .gw-23{grid-column-end:span 23} .gw-24{grid-column-end:span 24} .gw-25{grid-column-end:span 25} .gw-26{grid-column-end:span 26} .gw-27{grid-column-end:span 27} .gw-28{grid-column-end:span 28} .gw-29{grid-column-end:span 29} .gw-30{grid-column-end:span 30} .gw-31{grid-column-end:span 31} .gw-32{grid-column-end:span 32} .gw-33{grid-column-end:span 33} .gw-34{grid-column-end:span 34} .gw-35{grid-column-end:span 35} .gw-36{grid-column-end:span 36} .gw-37{grid-column-end:span 37} .gw-38{grid-column-end:span 38} .gw-39{grid-column-end:span 39} .gw-40{grid-column-end:span 40} .gw-41{grid-column-end:span 41} .gw-42{grid-column-end:span 42} .gw-43{grid-column-end:span 43} .gw-44{grid-column-end:span 44} .gw-45{grid-column-end:span 45} .gw-46{grid-column-end:span 46} .gw-47{grid-column-end:span 47} .gw-48{grid-column-end:span 48} .gw-49{grid-column-end:span 49} .gw-50{grid-column-end:span 50} .gw-51{grid-column-end:span 51} .gw-52{grid-column-end:span 52} .gw-53{grid-column-end:span 53} .gw-54{grid-column-end:span 54} .gw-55{grid-column-end:span 55} .gw-56{grid-column-end:span 56} .gw-57{grid-column-end:span 57} .gw-58{grid-column-end:span 58} .gw-59{grid-column-end:span 59} .gw-60{grid-column-end:span 60} .gw-61{grid-column-end:span 61} .gw-62{grid-column-end:span 62} .gw-63{grid-column-end:span 63} .gw-64{grid-column-end:span 64}
 .eintrag a, .eintrag strong { overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 720px) { .zeitraum { font-size: 22px; flex: 1 1 100%; order: -1; margin: 0; } .steuerung { gap: 12px; } }
-.newsletter-kasten { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; border-left: 6px solid var(--gelb); }
+.newsletter-kasten { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; border-left: 6px solid var(--gruen); }
 .newsletter-kasten h2 { margin-bottom: 4px; }
 .newsletter-kasten p { margin: 0; }
 .fuss .urheber { margin-left: auto; color: #D9DCD5; }

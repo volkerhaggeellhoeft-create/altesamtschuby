@@ -180,7 +180,7 @@ export async function darstellen(env, v) {
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(v.betreff)}</title></head>
 <body style="margin:0;padding:0;background:#F6F7F2;font-family:'Atkinson Hyperlegible',Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F7F2"><tr><td align="center" style="padding:24px 12px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:14px;border-top:5px solid #FFCC00">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:14px;border-top:5px solid #1B6B2A">
     <tr><td style="padding:22px 28px 8px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
         ${b ? `<td style="padding-right:12px"><img src="${esc(b)}/wappen.png" width="40" height="44" alt="Wappen der Gemeinde Schuby" style="display:block"></td>` : ''}
