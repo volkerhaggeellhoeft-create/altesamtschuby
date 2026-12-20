@@ -87,6 +87,36 @@ Gut zu wissen:
 - Kann eine Mail nicht sofort verschickt werden, versucht die Seite es alle 10 Minuten erneut (bis zu 5 Mal).
 - Zeitgesteuert laufen: alle 10 Minuten der Mailausgang, täglich um 6 Uhr (Sommerzeit 7 Uhr) Erinnerungen an offene Anfragen, Erinnerungen an Termine und der Newsletter. Die Fristen stehen im Pflegetool unter **Einstellungen und Texte**.
 
+## Automatisch veröffentlichen aus GitHub (empfohlen)
+
+Statt jede neue Version von Hand zu veröffentlichen, kann Cloudflare sie selbst aus dem GitHub-Repository holen. Das ist kostenlos (bis 3.000 Bauminuten im Monat; ein Durchlauf dauert etwa eine Minute).
+
+**Zwei Zweige:** Im Repository gibt es den Zweig `main` (dort landen alle Änderungen während der Entwicklung) und den Zweig `produktion`. Cloudflare veröffentlicht nur, was im Zweig `produktion` steht. So geht nichts versehentlich live, und Sie entscheiden, wann ein neuer Stand übernommen wird.
+
+Einmalig einrichten (erst nach den Schritten 1 bis 13 oben, die Seite läuft also schon):
+
+1. **Datenbank-ID ins Repository bringen.** Cloudflare liest die Einstellungen aus der Datei `wrangler.toml` im Repository. Darin muss Ihre `database_id` stehen, außerdem `BASIS_URL` und später `UMGEBUNG = "produktion"`. Die ID ist kein Geheimnis. Am einfachsten schicken Sie mir die ID, dann trage ich sie ein. Oder Sie öffnen auf GitHub die Datei `wrangler.toml`, klicken auf das Stift-Symbol, ersetzen `HIER-DIE-DATENBANK-ID-EINTRAGEN` und klicken auf **Commit changes**.
+2. Im [Cloudflare-Dashboard](https://dash.cloudflare.com) links **Workers & Pages** öffnen und die Raumverwaltung (`raumverwaltung-altes-amt`) anklicken.
+3. Oben **Settings** (Einstellungen), dann den Bereich **Builds** suchen und **Connect** klicken.
+4. **GitHub** wählen. Beim ersten Mal fragt GitHub, ob Cloudflare zugreifen darf. Dort **Only select repositories** wählen, `altesamtschuby` auswählen und bestätigen.
+5. In den Einstellungen eintragen:
+   - **Git repository:** `altesamtschuby`
+   - **Git branch:** `produktion`
+   - **Build command:** leer lassen
+   - **Deploy command:** `npm run cloudflare:automatisch` (legt neue Datenbank-Tabellen an und veröffentlicht dann)
+   - **Root directory:** leer lassen
+   - **API token:** „Create new token“ (Cloudflare legt ihn selbst an)
+6. Speichern. Geheimnisse wie `SMTP_PASSWORT` und `EINRICHTUNG_SCHLUESSEL` bleiben wie bisher bei Cloudflare gespeichert und kommen nie ins Repository.
+
+**Einen neuen Stand live schalten:**
+
+1. Auf GitHub das Repository öffnen, oben **Pull requests** und dann **New pull request** klicken.
+2. Links **base: produktion**, rechts **compare: main** wählen. GitHub zeigt die Änderungen.
+3. **Create pull request**, danach **Merge pull request** und **Confirm merge** klicken.
+4. Cloudflare baut und veröffentlicht automatisch. Unter **Workers & Pages → Raumverwaltung → Deployments** sehen Sie nach etwa einer Minute einen grünen Haken.
+
+**Wenn der Durchlauf rot wird:** Auf den Eintrag klicken und das Protokoll ansehen. Steht dort ein Fehler zu `d1 migrations` und Berechtigung, fehlt dem automatisch angelegten Schlüssel das Recht für die Datenbank. Dann unter [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens) einen Schlüssel mit der Vorlage **Edit Cloudflare Workers** anlegen, zusätzlich das Recht **D1: Edit** hinzufügen und ihn in Schritt 5 statt „Create new token“ auswählen. Im Zweifel schicken Sie mir das Protokoll.
+
 ## Bitte direkt nach dem ersten Veröffentlichen prüfen
 
 - **Anmeldung funktioniert:** Im kostenlosen Tarif hat jeder Aufruf nur 10 ms Rechenzeit. Das sichere Verschlüsseln des Passworts braucht viel davon. Wenn die Anmeldung mit einer Fehlerseite abbricht, bitte melden; dann passe ich die Verschlüsselung an.
@@ -94,7 +124,7 @@ Gut zu wissen:
 
 ## Später ändern
 
-- Neue Programmversion: Ordner ersetzen (die `wrangler.toml` mit Ihrer Datenbank-ID behalten), dann `npm run db:cloudflare` und `npm run veroeffentlichen`.
+- Neue Programmversion ohne GitHub-Automatik: Ordner ersetzen (die `wrangler.toml` mit Ihrer Datenbank-ID behalten), dann `npm run db:cloudflare` und `npm run veroeffentlichen`.
 - Eigene Domain: kommt in Schritt 4.
 
 ## Lokal ausprobieren (optional)
