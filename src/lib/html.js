@@ -1,3 +1,12 @@
+/*
+ * Raumverwaltung Altes Amt Schuby
+ * Urheber: Volker Hagge Ellhöft, Schuby, volker.hagge-ellhoeft@t-online.de
+ * Diese Software ist ein Geschenk an die Gemeinde Schuby zur Einweihung des Alten Amts am 20.03.2027.
+ * Geschenkt wird das Recht, die Software für die Raumverwaltung der Gemeinde Schuby zu nutzen.
+ * Das Urheberrecht und das geistige Eigentum bleiben bei Volker Hagge Ellhöft und sind nicht Teil
+ * des Geschenks. Pflege und Weiterentwicklung erfolgen ausschließlich durch den Urheber.
+ * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
+ */
 // HTML-Bausteine. Alle Werte aus Datenbank oder Formular laufen über esc().
 
 export const esc = (s) =>
@@ -52,6 +61,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Volker Hagge Ellhöft, Schuby">
 <title>${titel} · Raumverwaltung Altes Amt Schuby</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/wappen.png">
@@ -69,6 +79,7 @@ ${umgebung === 'test' ? html`<div class="testband">Testsystem – keine echten B
 <main id="inhalt">${inhalt}</main>
 <footer class="fuss"><div class="fuss-innen">
   <a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/barrierefreiheit">Erklärung zur Barrierefreiheit</a>
+  <span class="urheber">Software: Volker Hagge Ellhöft, Schuby</span>
 </div></footer>
 </body>
 </html>`;

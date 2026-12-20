@@ -1,3 +1,12 @@
+/*
+ * Raumverwaltung Altes Amt Schuby
+ * Urheber: Volker Hagge Ellhöft, Schuby, volker.hagge-ellhoeft@t-online.de
+ * Diese Software ist ein Geschenk an die Gemeinde Schuby zur Einweihung des Alten Amts am 20.03.2027.
+ * Geschenkt wird das Recht, die Software für die Raumverwaltung der Gemeinde Schuby zu nutzen.
+ * Das Urheberrecht und das geistige Eigentum bleiben bei Volker Hagge Ellhöft und sind nicht Teil
+ * des Geschenks. Pflege und Weiterentwicklung erfolgen ausschließlich durch den Urheber.
+ * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
+ */
 // Mailversand über das Gmail-Konto des Alten Amts (SMTP mit App-Passwort).
 // Solange kein App-Passwort hinterlegt ist, gibt mailSenden false zurück; die Seiten zeigen im Testsystem
 // die Links dann direkt an. Schlägt ein Versand fehl, kommt die Mail in den Mailausgang und wird

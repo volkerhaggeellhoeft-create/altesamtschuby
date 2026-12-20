@@ -12,5 +12,7 @@
   },
   "devDependencies": {
     "wrangler": "^4.176.0"
-  }
+  },
+  "author": "Volker Hagge Ellhöft, Schuby <volker.hagge-ellhoeft@t-online.de>",
+  "license": "SEE LICENSE IN LIZENZ.md"
 }

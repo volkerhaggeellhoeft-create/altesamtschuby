@@ -1,3 +1,13 @@
+<!--
+Raumverwaltung Altes Amt Schuby
+Urheber: Volker Hagge Ellhöft, Schuby, volker.hagge-ellhoeft@t-online.de
+Diese Software ist ein Geschenk an die Gemeinde Schuby zur Einweihung des Alten Amts am 20.03.2027.
+Geschenkt wird das Recht, die Software für die Raumverwaltung der Gemeinde Schuby zu nutzen.
+Das Urheberrecht und das geistige Eigentum bleiben bei Volker Hagge Ellhöft und sind nicht Teil
+des Geschenks. Pflege und Weiterentwicklung erfolgen ausschließlich durch den Urheber.
+Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
+-->
+
 # Anleitung: Raumverwaltung auf Cloudflare bringen
 
 Stand Schritt 3 Teil B (mit Mailversand über Gmail), 20.12.2026. Die Anleitung braucht keine Vorkenntnisse. Alle Befehle werden in einem Terminal (Windows: „Eingabeaufforderung“ oder „PowerShell“, Mac: „Terminal“) im entpackten Ordner `raumverwaltung` eingegeben.

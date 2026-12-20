@@ -1,3 +1,12 @@
+/*
+   Raumverwaltung Altes Amt Schuby
+   Urheber: Volker Hagge Ellhöft, Schuby, volker.hagge-ellhoeft@t-online.de
+   Diese Software ist ein Geschenk an die Gemeinde Schuby zur Einweihung des Alten Amts am 20.03.2027.
+   Geschenkt wird das Recht, die Software für die Raumverwaltung der Gemeinde Schuby zu nutzen.
+   Das Urheberrecht und das geistige Eigentum bleiben bei Volker Hagge Ellhöft und sind nicht Teil
+   des Geschenks. Pflege und Weiterentwicklung erfolgen ausschließlich durch den Urheber.
+   Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
+*/
 /* Raumverwaltung Altes Amt Schuby – Grundgestaltung
    Farben aus dem Wappen, für Text abgedunkelt (Kontrast mindestens 4,5:1). */
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap; src: url(/schriften/atkinson-400.woff2) format("woff2"); }
@@ -210,3 +219,4 @@ legend h2 { margin-bottom: 8px; }
 .newsletter-kasten { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; border-left: 6px solid var(--gelb); }
 .newsletter-kasten h2 { margin-bottom: 4px; }
 .newsletter-kasten p { margin: 0; }
+.fuss .urheber { margin-left: auto; color: #D9DCD5; }
