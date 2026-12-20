@@ -1,0 +1,98 @@
+/* Raumverwaltung Altes Amt Schuby – Grundgestaltung
+   Farben aus dem Wappen, für Text abgedunkelt (Kontrast mindestens 4,5:1). */
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap; src: url(/schriften/atkinson-400.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-display: swap; src: url(/schriften/atkinson-700.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 700; font-display: swap; src: url(/schriften/fira-condensed-700.woff2) format("woff2"); }
+/* Schriften liegen auf dem eigenen Server (keine Verbindung zu Google, datenschutzfreundlich). Lizenz: SIL Open Font License. */
+:root {
+  --tinte: #141414;
+  --leise: #3F4A3F;
+  --grund: #F6F7F2;
+  --karte: #FFFFFF;
+  --linie: #C9CEC4;
+  --gruen: #1B6B2A;
+  --gruen-text: #1B5E26;
+  --gelb: #FFCC00;
+  --blau: #1238A8;
+  --rot: #B3261E;
+  --fokus: #1238A8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--grund); color: var(--tinte);
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif; font-size: 18px; line-height: 1.5; }
+h1, h2, h3 { font-family: "Fira Sans Condensed", system-ui, sans-serif; line-height: 1.15; margin: 0 0 12px; }
+h1 { font-size: 40px; } h2 { font-size: 28px; } h3 { font-size: 22px; }
+a { color: var(--gruen-text); } a:hover { color: #0F3D17; }
+:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.sprung { position: absolute; left: 16px; top: -60px; background: var(--karte); padding: 8px 12px; }
+.sprung:focus { top: 8px; }
+
+.kopf { background: var(--karte); border-bottom: 3px solid var(--gelb); }
+.kopf-innen { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.marke { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--tinte); }
+.marke img { width: 52px; height: 57px; }
+.marke-name { font-family: "Fira Sans Condensed", sans-serif; font-weight: 700; font-size: 24px; text-transform: uppercase; display: block; line-height: 1.1; }
+.marke-zusatz { font-size: 15px; color: var(--leise); display: block; }
+.navi { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.navi a { padding: 10px 12px; color: var(--tinte); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.navi a[aria-current="page"] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--gruen); }
+.navi .wer { font-size: 15px; background: #EEF0EB; border-radius: 20px; padding: 6px 12px; }
+
+main { flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 24px 56px; }
+.karte { background: var(--karte); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 24px; margin-bottom: 24px; }
+.schmal { max-width: 560px; }
+.leise { color: var(--leise); }
+.zeile { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.zwischen { justify-content: space-between; }
+
+.knopf { min-height: 48px; padding: 0 22px; border-radius: 24px; border: 2px solid var(--tinte); background: var(--karte);
+  color: var(--tinte); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.knopf.haupt { background: var(--gelb); border-color: var(--gelb); }
+.knopf.gruen { background: var(--gruen); border-color: var(--gruen); color: #fff; }
+.knopf.klein { min-height: 40px; padding: 0 14px; font-size: 16px; }
+
+form .feld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+form .feld label { font-weight: 700; }
+form .hilfe { font-size: 15px; color: var(--leise); }
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=time], input[type=url], select, textarea {
+  font: inherit; padding: 10px 12px; border: 2px solid var(--tinte); border-radius: 8px; background: #fff; min-height: 48px; width: 100%; }
+textarea { min-height: 110px; resize: vertical; }
+.haken { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 !important; }
+.haken input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+.raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+@media (max-width: 720px) { .raster { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 32px; } }
+
+.hinweis { border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; border: 2px solid; }
+.hinweis.ok { border-color: var(--gruen); background: #EAF4EC; }
+.hinweis.fehler { border-color: var(--rot); background: #FCEDEC; }
+.hinweis.info { border-color: var(--blau); background: #EEF2FB; }
+
+.tabelle-rahmen { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #E3E6DF; vertical-align: top; }
+th { font-size: 15px; color: var(--leise); }
+tr.inaktiv td { color: #6B7178; }
+.marke-status { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 14px; font-weight: 700; background: #EEF0EB; }
+.marke-status.aktiv { background: #E6F0E8; color: var(--gruen-text); }
+.marke-status.inaktiv { background: #EEE; color: #555; }
+
+.regeln { list-style: none; padding: 0; margin: 0 0 12px; }
+.regeln li { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.regeln .punkt { width: 24px; height: 24px; border-radius: 12px; border: 2px solid #6B7178; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.regeln .ok .punkt { background: var(--gruen); border-color: var(--gruen); color: #fff; }
+
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.kachel { display: block; padding: 20px; border-radius: 14px; background: var(--karte); box-shadow: 0 1px 3px rgba(0,0,0,.12); text-decoration: none; color: var(--tinte); }
+.kachel strong { display: block; font-size: 20px; }
+.kachel span { color: var(--leise); font-size: 16px; }
+
+.fuss { background: var(--tinte); color: #fff; }
+.fuss-innen { max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 16px; }
+.fuss a { color: #fff; }
+.testband { background: var(--gelb); text-align: center; font-weight: 700; padding: 4px; font-size: 15px; }
+.zeile.oben { align-items: flex-start; }
+.breit { flex: 1 1 420px; }
+.seitlich { flex: 1 1 320px; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fehlertext { color: var(--rot); font-weight: 700; }
+fieldset.feld { border: 0; padding: 0; margin: 0 0 16px; }

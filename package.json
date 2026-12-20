@@ -1,0 +1,16 @@
+{
+  "name": "raumverwaltung-altes-amt",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Raumverwaltung Altes Amt Schuby – Cloudflare Worker mit D1",
+  "scripts": {
+    "lokal": "wrangler dev --local",
+    "db:lokal": "wrangler d1 migrations apply raumverwaltung --local",
+    "db:cloudflare": "wrangler d1 migrations apply raumverwaltung --remote",
+    "vereine": "node scripts/vereine-import.mjs",
+    "veroeffentlichen": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}
