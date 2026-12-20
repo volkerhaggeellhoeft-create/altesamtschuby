@@ -96,3 +96,114 @@ tr.inaktiv td { color: #6B7178; }
 .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .fehlertext { color: var(--rot); font-weight: 700; }
 fieldset.feld { border: 0; padding: 0; margin: 0 0 16px; }
+
+/* ---------- Navigation ---------- */
+.navi a.anmelden-knopf { background: var(--gelb); border-radius: 22px; padding: 10px 20px; font-weight: 700; }
+.klein-text { display: block; font-size: 15px; }
+.knopf.gross { min-height: 52px; padding: 0 26px; border-radius: 26px; }
+.knopf:disabled { opacity: .5; cursor: not-allowed; }
+.schmal-breit { max-width: 760px; }
+.raster.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) { .raster.drei { grid-template-columns: minmax(0, 1fr); } }
+textarea.kurz { min-height: 64px; }
+.honig { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+legend h2 { margin-bottom: 8px; }
+
+/* Angaben als Begriffsliste */
+.angaben { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 4px 20px; margin: 12px 0 16px; }
+.angaben dt { font-weight: 700; color: var(--leise); }
+.angaben dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .angaben { grid-template-columns: 1fr; } .angaben dd { margin-bottom: 8px; } }
+
+/* ---------- Bühne (Startseite) ---------- */
+.buehne { background: var(--karte); border-radius: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 40px; margin-bottom: 32px;
+  display: flex; flex-wrap: wrap; gap: 32px; align-items: center; }
+.buehne-text { flex: 3 1 420px; display: flex; flex-direction: column; gap: 18px; }
+.buehne-text h1 { font-size: 60px; line-height: 1.02; margin: 0; }
+.buehne-text p { font-size: 20px; color: var(--leise); margin: 0; max-width: 560px; }
+@media (max-width: 720px) { .buehne { padding: 24px; } .buehne-text h1 { font-size: 40px; } }
+.etikett { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 20px;
+  background: #F1F3EE; font-size: 15px; font-weight: 700; color: var(--gruen-text); }
+.punkt-gruen { width: 8px; height: 8px; border-radius: 4px; background: #2E9E44; }
+.naechstes { flex: 2 1 320px; background: var(--grund); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.naechstes h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--leise); margin: 0; font-family: inherit; }
+.naechstes-eintrag { display: flex; gap: 16px; align-items: center; padding: 12px; border-radius: 14px; background: var(--karte); text-decoration: none; color: var(--tinte); }
+.naechstes-eintrag.geplant { border: 2px dashed #8A938A; }
+.kalenderblatt { flex: none; width: 56px; height: 56px; border-radius: 12px; background: #E8ECF8; color: var(--blau);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.kalenderblatt strong { font-size: 20px; } .kalenderblatt span { font-size: 13px; }
+.kalenderblatt.erstes { background: var(--blau); color: #fff; }
+
+/* ---------- Steuerung ---------- */
+.steuerung { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.zeitraum { margin: 0 8px; font-size: 28px; }
+.rund { width: 48px; height: 48px; border: 2px solid var(--tinte); background: var(--karte); border-radius: 24px; font-size: 24px;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--tinte); }
+.umschalter { display: flex; border: 2px solid var(--tinte); border-radius: 24px; overflow: hidden; }
+.umschalter a { min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; color: var(--tinte); text-decoration: none; background: var(--karte); }
+.umschalter a[aria-current="page"] { background: var(--tinte); color: #fff; font-weight: 700; }
+
+/* ---------- Tagesplan ---------- */
+.tagesplan { padding: 0; overflow-x: auto; }
+.tagesplan-innen { min-width: 980px; padding: 16px 24px 20px; }
+.plan-zeile { display: flex; border-bottom: 1px solid #E3E6DF; padding: 8px 0; }
+.plan-zeile.kopfzeile { padding: 0 0 6px; border-bottom-color: var(--linie); font-size: 15px; color: var(--leise); }
+.plan-raum { flex: none; width: 180px; padding-right: 12px; font-family: inherit; font-size: 17px; margin: 0; align-self: center; }
+.plan-spur { flex: 1; display: grid; grid-template-columns: repeat(64, minmax(0, 1fr)); grid-auto-rows: minmax(58px, auto); gap: 4px 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 16 - 1px), #EEF0EB calc(100% / 16 - 1px) calc(100% / 16)); }
+.kopfzeile .plan-spur { background: none; grid-auto-rows: auto; }
+.stunde { padding-left: 2px; }
+.block { margin: 0 2px; padding: 6px 8px; border-radius: 8px; font-size: 15px; line-height: 1.3; text-decoration: none; color: var(--tinte); overflow: hidden; min-width: 0; }
+.block strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+.block-zeit, .block-verein { display: block; font-size: 13px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.block.belegt { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.block.geplant { background: #F7F8F5; border: 2px dashed #8A938A; color: var(--leise); }
+.block.verdeckt { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
+.frei { align-self: center; color: var(--leise); font-size: 15px; padding-left: 8px; }
+
+/* ---------- Woche und Liste ---------- */
+.woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+@media (max-width: 960px) { .woche { grid-template-columns: minmax(0, 1fr); } }
+.woche-tag { background: var(--karte); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 14px; min-height: 140px; }
+.woche-tag.heute { outline: 3px solid var(--gelb); }
+.woche-tag h3 { font-size: 18px; font-family: inherit; }
+.woche-tag h3 a { color: var(--tinte); }
+.eintraege { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.eintrag a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--tinte); font-size: 16px; }
+.eintrag.belegt a { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.eintrag.geplant a { background: #F7F8F5; border: 2px dashed #8A938A; }
+.eintrag.verdeckt a { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
+.eintrag-zeit { font-size: 14px; color: var(--leise); }
+.liste h3 { margin-top: 12px; font-size: 20px; }
+
+.legende { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; color: var(--leise); }
+.legende li { display: flex; align-items: center; gap: 8px; }
+.farbe { width: 22px; height: 16px; border-radius: 4px; display: inline-block; }
+.farbe.belegt { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.farbe.geplant { background: #F7F8F5; border: 2px dashed #8A938A; }
+.farbe.verdeckt { background: repeating-linear-gradient(135deg, #E4E6E8 0 4px, #C9CDD2 4px 8px); }
+
+/* ---------- Räume, Registrierung ---------- */
+.raumliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.raum-info { border: 1px solid #E3E6DF; border-radius: 12px; padding: 16px; }
+.raum-info h3 { font-size: 20px; }
+.regelkasten { background: var(--grund); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+.regelkasten .raum-info { background: var(--karte); }
+
+/* ---------- Freigaben ---------- */
+.anfrage { border: 1px solid #E3E6DF; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.anfrage.kollision { border: 2px solid var(--rot); }
+.anfrage h3 { margin-bottom: 4px; }
+.anfrage .hinweis ul { margin: 6px 0; }
+.zahl { display: inline-block; min-width: 32px; padding: 0 10px; border-radius: 16px; background: var(--gelb); font-size: 18px; text-align: center; vertical-align: middle; }
+.marke-status.geplant { background: #FFF6CC; color: #5C4A00; }
+.marke-status.belegt { background: #E6F0E8; color: var(--gruen-text); }
+.marke-status.abgelehnt { background: #FCEDEC; color: var(--rot); }
+.marke-status.abgesagt { background: #EEE; color: #555; }
+.marke-status.uebergeben { background: #EEF2FB; color: var(--blau); }
+
+/* Rasterpositionen im Tagesplan (Viertelstunden 07:00–23:00), erzeugt */
+.gs-1{grid-column-start:1} .gs-2{grid-column-start:2} .gs-3{grid-column-start:3} .gs-4{grid-column-start:4} .gs-5{grid-column-start:5} .gs-6{grid-column-start:6} .gs-7{grid-column-start:7} .gs-8{grid-column-start:8} .gs-9{grid-column-start:9} .gs-10{grid-column-start:10} .gs-11{grid-column-start:11} .gs-12{grid-column-start:12} .gs-13{grid-column-start:13} .gs-14{grid-column-start:14} .gs-15{grid-column-start:15} .gs-16{grid-column-start:16} .gs-17{grid-column-start:17} .gs-18{grid-column-start:18} .gs-19{grid-column-start:19} .gs-20{grid-column-start:20} .gs-21{grid-column-start:21} .gs-22{grid-column-start:22} .gs-23{grid-column-start:23} .gs-24{grid-column-start:24} .gs-25{grid-column-start:25} .gs-26{grid-column-start:26} .gs-27{grid-column-start:27} .gs-28{grid-column-start:28} .gs-29{grid-column-start:29} .gs-30{grid-column-start:30} .gs-31{grid-column-start:31} .gs-32{grid-column-start:32} .gs-33{grid-column-start:33} .gs-34{grid-column-start:34} .gs-35{grid-column-start:35} .gs-36{grid-column-start:36} .gs-37{grid-column-start:37} .gs-38{grid-column-start:38} .gs-39{grid-column-start:39} .gs-40{grid-column-start:40} .gs-41{grid-column-start:41} .gs-42{grid-column-start:42} .gs-43{grid-column-start:43} .gs-44{grid-column-start:44} .gs-45{grid-column-start:45} .gs-46{grid-column-start:46} .gs-47{grid-column-start:47} .gs-48{grid-column-start:48} .gs-49{grid-column-start:49} .gs-50{grid-column-start:50} .gs-51{grid-column-start:51} .gs-52{grid-column-start:52} .gs-53{grid-column-start:53} .gs-54{grid-column-start:54} .gs-55{grid-column-start:55} .gs-56{grid-column-start:56} .gs-57{grid-column-start:57} .gs-58{grid-column-start:58} .gs-59{grid-column-start:59} .gs-60{grid-column-start:60} .gs-61{grid-column-start:61} .gs-62{grid-column-start:62} .gs-63{grid-column-start:63} .gs-64{grid-column-start:64}
+.gw-1{grid-column-end:span 1} .gw-2{grid-column-end:span 2} .gw-3{grid-column-end:span 3} .gw-4{grid-column-end:span 4} .gw-5{grid-column-end:span 5} .gw-6{grid-column-end:span 6} .gw-7{grid-column-end:span 7} .gw-8{grid-column-end:span 8} .gw-9{grid-column-end:span 9} .gw-10{grid-column-end:span 10} .gw-11{grid-column-end:span 11} .gw-12{grid-column-end:span 12} .gw-13{grid-column-end:span 13} .gw-14{grid-column-end:span 14} .gw-15{grid-column-end:span 15} .gw-16{grid-column-end:span 16} .gw-17{grid-column-end:span 17} .gw-18{grid-column-end:span 18} .gw-19{grid-column-end:span 19} .gw-20{grid-column-end:span 20} .gw-21{grid-column-end:span 21} .gw-22{grid-column-end:span 22} .gw-23{grid-column-end:span 23} .gw-24{grid-column-end:span 24} .gw-25{grid-column-end:span 25} .gw-26{grid-column-end:span 26} .gw-27{grid-column-end:span 27} .gw-28{grid-column-end:span 28} .gw-29{grid-column-end:span 29} .gw-30{grid-column-end:span 30} .gw-31{grid-column-end:span 31} .gw-32{grid-column-end:span 32} .gw-33{grid-column-end:span 33} .gw-34{grid-column-end:span 34} .gw-35{grid-column-end:span 35} .gw-36{grid-column-end:span 36} .gw-37{grid-column-end:span 37} .gw-38{grid-column-end:span 38} .gw-39{grid-column-end:span 39} .gw-40{grid-column-end:span 40} .gw-41{grid-column-end:span 41} .gw-42{grid-column-end:span 42} .gw-43{grid-column-end:span 43} .gw-44{grid-column-end:span 44} .gw-45{grid-column-end:span 45} .gw-46{grid-column-end:span 46} .gw-47{grid-column-end:span 47} .gw-48{grid-column-end:span 48} .gw-49{grid-column-end:span 49} .gw-50{grid-column-end:span 50} .gw-51{grid-column-end:span 51} .gw-52{grid-column-end:span 52} .gw-53{grid-column-end:span 53} .gw-54{grid-column-end:span 54} .gw-55{grid-column-end:span 55} .gw-56{grid-column-end:span 56} .gw-57{grid-column-end:span 57} .gw-58{grid-column-end:span 58} .gw-59{grid-column-end:span 59} .gw-60{grid-column-end:span 60} .gw-61{grid-column-end:span 61} .gw-62{grid-column-end:span 62} .gw-63{grid-column-end:span 63} .gw-64{grid-column-end:span 64}
+.eintrag a, .eintrag strong { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 720px) { .zeitraum { font-size: 22px; flex: 1 1 100%; order: -1; margin: 0; } .steuerung { gap: 12px; } }

@@ -1,0 +1,185 @@
+// Registrierung als Bucher: Formular, Nutzungsregeln bestätigen, E-Mail bestätigen.
+// Entschieden wird auf der Freigabeseite (Gebäudemanager und Bürgermeisterin).
+import { html, seite, hinweis, absaetze } from '../lib/html.js';
+import { einstellung, protokollieren } from '../lib/anmeldung.js';
+import { zufall, sha256Hex } from '../lib/sicherheit.js';
+import { mailSenden, anRollen } from '../lib/mail.js';
+
+const FELDER = ['vorname', 'nachname', 'strasse', 'plz', 'ort', 'telefon_festnetz', 'telefon_handy', 'email', 'verein_id', 'verein_name_frei', 'zweck'];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// ---------- Rauminformationen (auch öffentlich unter /raeume) ----------
+
+export async function raeumeMitInfos(env) {
+  return (await env.DB.prepare(
+    `SELECT r.*, g.bezeichnung AS gebaeude_name FROM raum r JOIN gebaeude g ON g.id = r.gebaeude_id
+      WHERE r.aktiv = 1 AND g.aktiv = 1 ORDER BY g.bezeichnung, r.bezeichnung`
+  ).all()).results;
+}
+
+export function raumKarten(raeume) {
+  if (!raeume.length) return html`<p class="leise">Die Räume werden zurzeit von der Gemeinde erfasst.</p>`;
+  return html`<div class="raumliste">${raeume.map((r) => html`
+    <section class="raum-info" aria-labelledby="raum-${r.id}">
+      <h3 id="raum-${r.id}">${r.bezeichnung} <span class="leise">· ${r.gebaeude_name}</span></h3>
+      <dl class="angaben">
+        ${r.plaetze ? html`<dt>Plätze</dt><dd>${r.plaetze}</dd>` : ''}
+        ${r.groesse_qm ? html`<dt>Größe</dt><dd>${String(r.groesse_qm).replace('.', ',')} m²</dd>` : ''}
+        <dt>Nutzbar</dt><dd>${r.nutzung_von} bis ${r.nutzung_bis} Uhr</dd>
+        <dt>Barrierefreiheit</dt><dd>${r.barrierefrei ? 'barrierefrei' : 'nicht barrierefrei'}${r.barrierefreiheit_details ? html`: ${r.barrierefreiheit_details}` : ''}</dd>
+        ${r.ausstattung ? html`<dt>Ausstattung</dt><dd>${r.ausstattung}</dd>` : ''}
+        ${r.besonderheiten ? html`<dt>Besonderheiten</dt><dd>${r.besonderheiten}</dd>` : ''}
+      </dl>
+    </section>`)}</div>`;
+}
+
+export async function raeumeSeite(request, env, sitzung) {
+  return seite({ titel: 'Räume', person: sitzung?.person, aktiv: 'raeume', umgebung: env.UMGEBUNG, inhalt: html`
+    <div class="karte"><h1>Räume</h1>
+      <p class="leise">Alle Räume, die über diese Seite gebucht werden können, mit Angaben zur Barrierefreiheit.</p>
+      ${raumKarten(await raeumeMitInfos(env))}</div>` });
+}
+
+// ---------- Formular ----------
+
+async function vereine(env) {
+  return (await env.DB.prepare('SELECT id, name FROM verein WHERE aktiv = 1 ORDER BY name').all()).results;
+}
+
+async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
+  const [regeln, infos, raeume, liste] = await Promise.all([
+    einstellung(env, 'nutzungsregeln'), einstellung(env, 'rauminformationen'), raeumeMitInfos(env), vereine(env)]);
+  const feld = (name, label, typ = 'text', extra = {}) => html`
+    <div class="feld"><label for="${name}">${label}${extra.pflicht ? '' : html` <span class="leise">(freiwillig)</span>`}</label>
+      ${extra.hilfe ? html`<span class="hilfe" id="${name}-hilfe">${extra.hilfe}</span>` : ''}
+      <input id="${name}" name="${name}" type="${typ}" value="${werte[name] || ''}" ${extra.pflicht ? html`required aria-required="true"` : ''}
+        ${extra.auto ? html`autocomplete="${extra.auto}"` : ''} ${feldfehler[name] ? html`aria-invalid="true" aria-describedby="${name}-fehler"` : (extra.hilfe ? html`aria-describedby="${name}-hilfe"` : '')}>
+      ${feldfehler[name] ? html`<span class="fehlertext" id="${name}-fehler">${feldfehler[name]}</span>` : ''}
+    </div>`;
+  return html`
+  <div class="karte">
+    <h1>Raumbuchung beantragen</h1>
+    <p class="leise">Vereine und Personen aus Schuby können sich hier für die Raumbuchung registrieren. Das Gebäudemanagement und die Bürgermeisterin prüfen den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
+    ${hinweis('fehler', fehler)}
+    <form method="post" action="/registrieren" novalidate>
+      <fieldset class="feld"><legend><h2>Ihre Angaben</h2></legend>
+        <div class="raster">
+          ${feld('vorname', 'Vorname', 'text', { pflicht: true, auto: 'given-name' })}
+          ${feld('nachname', 'Nachname', 'text', { pflicht: true, auto: 'family-name' })}
+        </div>
+        ${feld('strasse', 'Straße und Hausnummer', 'text', { pflicht: true, auto: 'street-address' })}
+        <div class="raster">
+          ${feld('plz', 'Postleitzahl', 'text', { pflicht: true, auto: 'postal-code' })}
+          ${feld('ort', 'Ort', 'text', { pflicht: true, auto: 'address-level2' })}
+          ${feld('telefon_festnetz', 'Telefon Festnetz', 'tel', { auto: 'tel' })}
+          ${feld('telefon_handy', 'Telefon Handy', 'tel', { auto: 'tel' })}
+        </div>
+        ${feld('email', 'E-Mail-Adresse', 'email', { pflicht: true, auto: 'email', hilfe: 'An diese Adresse schicken wir einen Bestätigungslink und später Ihre Zugangsdaten.' })}
+      </fieldset>
+      <fieldset class="feld"><legend><h2>Verein</h2></legend>
+        <div class="feld"><label for="verein_id">Für welchen Verein buchen Sie? <span class="leise">(freiwillig)</span></label>
+          <select id="verein_id" name="verein_id">
+            <option value="">Kein Verein oder nicht in der Liste</option>
+            ${liste.map((v) => html`<option value="${v.id}" ${String(werte.verein_id) === String(v.id) ? html`selected` : ''}>${v.name}</option>`)}
+          </select></div>
+        ${feld('verein_name_frei', 'Name des Vereins, falls nicht in der Liste', 'text')}
+        <div class="feld"><label for="zweck">Wofür möchten Sie die Räume nutzen? <span class="leise">(freiwillig)</span></label>
+          <textarea id="zweck" name="zweck">${werte.zweck || ''}</textarea></div>
+      </fieldset>
+
+      <section class="regelkasten" aria-labelledby="h-infos">
+        <h2 id="h-infos">Rauminformationen</h2>
+        ${absaetze(infos)}
+        ${raumKarten(raeume)}
+      </section>
+      <section class="regelkasten" aria-labelledby="h-regeln">
+        <h2 id="h-regeln">Nutzungsregeln</h2>
+        ${absaetze(regeln)}
+      </section>
+
+      <fieldset class="feld"><legend class="nur-vorlesen">Zustimmung</legend>
+        <label class="haken"><input type="checkbox" name="regeln" value="1" ${werte.regeln ? html`checked` : ''} required ${feldfehler.regeln ? html`aria-invalid="true" aria-describedby="regeln-fehler"` : ''}>
+          <span>Ich habe die Rauminformationen zur Kenntnis genommen und stimme den Nutzungsregeln zu.</span></label>
+        ${feldfehler.regeln ? html`<span class="fehlertext" id="regeln-fehler">${feldfehler.regeln}</span>` : ''}
+        <label class="haken"><input type="checkbox" name="datenschutz" value="1" ${werte.datenschutz ? html`checked` : ''} required ${feldfehler.datenschutz ? html`aria-invalid="true" aria-describedby="datenschutz-fehler"` : ''}>
+          <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzhinweise</a> gelesen und bin mit der Speicherung meiner Angaben für die Raumbuchung einverstanden.</span></label>
+        ${feldfehler.datenschutz ? html`<span class="fehlertext" id="datenschutz-fehler">${feldfehler.datenschutz}</span>` : ''}
+      </fieldset>
+      <div class="honig" aria-hidden="true"><label for="webseite">Bitte leer lassen</label><input id="webseite" name="webseite" type="text" tabindex="-1" autocomplete="off"></div>
+      <button class="knopf haupt" type="submit">Antrag absenden</button>
+    </form>
+  </div>`;
+}
+
+export async function registrierenSeite(request, env, sitzung) {
+  return seite({ titel: 'Raumbuchung beantragen', person: sitzung?.person, aktiv: 'registrieren', umgebung: env.UMGEBUNG, inhalt: await formular(env) });
+}
+
+const fertigSeite = (env, sitzung, zusatz = '') => seite({ titel: 'Antrag eingegangen', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
+  <div class="karte schmal"><h1>Bitte bestätigen Sie Ihre E-Mail-Adresse</h1>
+    <p>Vielen Dank. Wir haben Ihnen einen Link geschickt. Erst wenn Sie ihn anklicken, geht Ihr Antrag an das Gebäudemanagement und die Bürgermeisterin. Der Link gilt 48 Stunden.</p>
+    ${zusatz}</div>` });
+
+export async function registrieren(request, env, sitzung) {
+  const f = await request.formData();
+  const w = Object.fromEntries(FELDER.map((k) => [k, String(f.get(k) || '').trim()]));
+  w.regeln = f.get('regeln') === '1';
+  w.datenschutz = f.get('datenschutz') === '1';
+  if (String(f.get('webseite') || '')) return fertigSeite(env, sitzung); // Falle für Spam-Programme
+
+  const ff = {};
+  const PFLICHT = { vorname: 'Ihren Vornamen', nachname: 'Ihren Nachnamen', strasse: 'Straße und Hausnummer', plz: 'die Postleitzahl', ort: 'den Ort' };
+  for (const [k, t] of Object.entries(PFLICHT)) if (!w[k]) ff[k] = `Bitte geben Sie ${t} an.`;
+  if (w.plz && !/^\d{5}$/.test(w.plz)) ff.plz = 'Die Postleitzahl hat fünf Ziffern.';
+  if (!EMAIL.test(w.email)) ff.email = 'Bitte geben Sie eine gültige E-Mail-Adresse an.';
+  if (!w.telefon_festnetz && !w.telefon_handy) ff.telefon_festnetz = 'Bitte geben Sie mindestens eine Telefonnummer an.';
+  if (!w.regeln) ff.regeln = 'Ohne Zustimmung zu den Nutzungsregeln können wir kein Konto anlegen.';
+  if (!w.datenschutz) ff.datenschutz = 'Ohne Einverständnis zum Datenschutz können wir kein Konto anlegen.';
+  if (Object.values(w).some((v) => typeof v === 'string' && v.length > 2000)) ff.zweck = 'Eine Angabe ist zu lang.';
+  const vereinId = /^\d+$/.test(w.verein_id) ? Number(w.verein_id) : null;
+  if (Object.keys(ff).length) {
+    return seite({ titel: 'Raumbuchung beantragen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
+      inhalt: await formular(env, w, `Bitte prüfen Sie Ihre Angaben (${Object.keys(ff).length} ${Object.keys(ff).length === 1 ? 'Hinweis' : 'Hinweise'}).`, ff) });
+  }
+
+  // Gibt es schon ein Konto oder einen laufenden Antrag mit dieser Adresse, legen wir keinen zweiten an.
+  // Die Antwort ist absichtlich gleich, damit niemand ausprobieren kann, wer registriert ist.
+  const schonDa = await env.DB.prepare(
+    `SELECT 1 FROM person WHERE email = ?1 UNION SELECT 1 FROM registrierung WHERE email = ?1 AND status IN ('offen', 'angenommen')
+      UNION SELECT 1 FROM registrierung WHERE email = ?1 AND status = 'email_offen' AND erstellt_am > datetime('now', '-48 hours')`
+  ).bind(w.email).first();
+  if (schonDa) return fertigSeite(env, sitzung);
+
+  const token = zufall(32);
+  const neu = await env.DB.prepare(
+    `INSERT INTO registrierung (vorname, nachname, strasse, plz, ort, telefon_festnetz, telefon_handy, email, verein_id, verein_name_frei, zweck,
+       regeln_bestaetigt_am, datenschutz_bestaetigt_am, email_token_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?) RETURNING id`
+  ).bind(w.vorname, w.nachname, w.strasse, w.plz, w.ort, w.telefon_festnetz, w.telefon_handy, w.email, vereinId,
+    vereinId ? '' : w.verein_name_frei, w.zweck, await sha256Hex(token)).first();
+  await protokollieren(env, null, 'registrierung', neu.id, 'Antrag gestellt (Regeln und Datenschutz bestätigt)');
+
+  const link = `${new URL(request.url).origin}/registrieren/bestaetigen?token=${encodeURIComponent(token)}`;
+  const verschickt = await mailSenden(env, { an: w.email, art: 'registrierung_bestaetigen', registrierung: w, link });
+  const zusatz = !verschickt && env.UMGEBUNG === 'test'
+    ? html`<p class="hinweis info">Testsystem: Mailversand noch nicht eingerichtet. Link: <a href="${link}">E-Mail-Adresse bestätigen</a></p>` : '';
+  return fertigSeite(env, sitzung, zusatz);
+}
+
+export async function bestaetigen(request, env, sitzung) {
+  const token = new URL(request.url).searchParams.get('token') || '';
+  const r = token && await env.DB.prepare(
+    `SELECT * FROM registrierung WHERE email_token_hash = ? AND status = 'email_offen' AND erstellt_am > datetime('now', '-48 hours')`
+  ).bind(await sha256Hex(token)).first();
+  if (!r) {
+    return seite({ titel: 'Link ungültig', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 410, inhalt: html`
+      <div class="karte schmal"><h1>Link nicht mehr gültig</h1><p>Der Link ist abgelaufen oder wurde schon benutzt. Sie können den Antrag neu stellen.</p>
+      <a class="knopf" href="/registrieren">Antrag neu stellen</a></div>` });
+  }
+  await env.DB.prepare(`UPDATE registrierung SET status = 'offen', email_bestaetigt_am = datetime('now'), email_token_hash = NULL WHERE id = ?`).bind(r.id).run();
+  await protokollieren(env, null, 'registrierung', r.id, 'E-Mail-Adresse bestätigt');
+  await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'registrierung_neu', registrierung: r, link: `${new URL(request.url).origin}/freigaben` });
+  return seite({ titel: 'E-Mail bestätigt', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
+    <div class="karte schmal">${hinweis('ok', 'Ihre E-Mail-Adresse ist bestätigt.')}
+      <p>Ihr Antrag liegt jetzt beim Gebäudemanagement und bei der Bürgermeisterin. Sobald entschieden ist, bekommen Sie eine E-Mail. Bei Zustimmung enthält sie Ihre Zugangskennung und einen Link, mit dem Sie Ihr Passwort festlegen.</p></div>` });
+}

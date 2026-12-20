@@ -27,3 +27,14 @@ Ersteinrichtung (nur mit Schlüssel, nur einmal), Anmelden/Abmelden, Fehlversuch
 CSRF-Abweisung, Raum/Kontakt/Person anlegen, Einladungslink einmalig, Rechte (Bürgermeisterin ohne Pflegerechte: 403),
 letzter Administrator kann nicht entfernt werden, Protokoll.
 Nicht lokal prüfbar: Datenleck-Prüfung (Netz im Testsystem gesperrt, greift auf Cloudflare), 10-ms-Grenze im Gratistarif.
+
+## Schritt 3 Teil A (Registrieren, Buchen, Freigeben, Übersicht)
+
+- `/registrieren`: Antrag mit Rauminformationen, Nutzungsregeln und Datenschutz (Pflichthaken), E-Mail-Bestätigung per Link (48 Stunden).
+- `/freigaben`: Gebäudemanager bewertet, Bürgermeisterin entscheidet endgültig. Ihre Zustimmung legt das Konto (Rolle Bucher) an, ihre Ablehnung ist endgültig. Neue Vereinsnamen werden dabei in die Vereinsliste übernommen.
+- `/buchen`, `/meine-termine`: Anfrage mit Raum, Zeit, öffentlich ja/nein, Catering-Auswahl und Kontakt. Jede Anfrage ist zunächst „geplant“.
+- Freigabe: Gebäudemanager oder Bürgermeisterin geben frei oder lehnen mit Begründung ab. Bei Kollision kann der Gebäudemanager an die Bürgermeisterin übergeben. Wird eine von mehreren kollidierenden Anfragen freigegeben, werden die anderen automatisch abgelehnt. Die Datenbank verhindert doppelt belegte Räume.
+- `/`: öffentliche Übersicht (Tag, Woche, Liste), „Als Nächstes“, Termindetails `/termin/ID` und Kalenderdatei `/termin/ID/kalender.ics`. `/raeume` zeigt alle Räume mit Barrierefreiheit.
+- Mails sind vorbereitet (`src/lib/mail.js`), der Versand über Gmail folgt in Teil B. Bis dahin zeigt das Testsystem Links direkt an.
+
+Lokal getestet: Buchung mit Prüfungen (Vergangenheit, Nutzungszeit, Pflichtfelder, CSRF), Rechte (Bucher ohne Freigabeseite), Kollision mit Übergabe an die Bürgermeisterin und automatischer Ablehnung, Sichtbarkeit (geplant blass, nicht öffentlich nur „Gebucht“, geplant und nicht öffentlich unsichtbar), Kalenderdatei mit Sommer- und Winterzeit, Registrierung mit Doppelfreigabe bis zur ersten Anmeldung, endgültige Ablehnung.

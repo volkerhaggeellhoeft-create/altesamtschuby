@@ -32,12 +32,19 @@ const SICHERHEITSKOPF = {
 };
 
 export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'produktion', status = 200, kopfzeilen = {} }) {
-  const navi = person
-    ? html`
-      ${person.darf('pflege.gebaeude') ? html`<a href="/pflege" ${aktiv === 'pflege' ? roh('aria-current="page"') : ''}>Pflegetool</a>` : ''}
-      <span class="wer">${person.vorname} ${person.nachname}</span>
-      <a href="/abmelden">Abmelden</a>`
-    : html`<a href="/anmelden" ${aktiv === 'anmelden' ? roh('aria-current="page"') : ''}>Anmelden</a>`;
+  const punkt = (ort, text, schluessel) => html`<a href="${ort}" ${aktiv === schluessel ? roh('aria-current="page"') : ''}>${text}</a>`;
+  const navi = html`
+      ${punkt('/', 'Veranstaltungen', 'start')}
+      ${punkt('/raeume', 'Räume', 'raeume')}
+      ${person ? html`
+        ${person.darf('termin.anfragen') ? punkt('/buchen', 'Raum anfragen', 'buchen') : ''}
+        ${person.darf('termin.anfragen') ? punkt('/meine-termine', 'Meine Termine', 'meine') : ''}
+        ${person.darf('termin.freigeben') || person.darf('registrierung.bewerten') ? punkt('/freigaben', 'Freigaben', 'freigaben') : ''}
+        ${person.darf('pflege.gebaeude') ? punkt('/pflege', 'Pflegetool', 'pflege') : ''}
+        <span class="wer">${person.vorname} ${person.nachname}</span>
+        <a href="/abmelden">Abmelden</a>` : html`
+        ${punkt('/registrieren', 'Raumbuchung beantragen', 'registrieren')}
+        <a class="anmelden-knopf" href="/anmelden" ${aktiv === 'anmelden' ? roh('aria-current="page"') : ''}>Anmelden</a>`}`;
 
   const body = html`<!doctype html>
 <html lang="de">
@@ -73,4 +80,16 @@ export function hinweis(art, text) {
 
 export function weiter(ort, kopfzeilen = {}) {
   return new Response(null, { status: 303, headers: { Location: ort, ...kopfzeilen } });
+}
+
+export const verboten = (env, sitzung) => seite({ titel: 'Kein Zugriff', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 403,
+  inhalt: html`<div class="karte schmal"><h1>Kein Zugriff</h1><p>Für diese Seite fehlt Ihnen die Berechtigung.</p></div>` });
+
+export const ungueltigesFormular = (env, sitzung) => seite({ titel: 'Formular abgelaufen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
+  inhalt: html`<div class="karte schmal"><h1>Formular abgelaufen</h1><p>Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.</p></div>` });
+
+// Mehrzeiligen Text aus dem Pflegetool als Absätze ausgeben (sicher maskiert)
+export function absaetze(text) {
+  return String(text || '').split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean)
+    .map((a) => html`<p>${a.split('\n').map((z, i) => (i ? html`<br>${z}` : html`${z}`))}</p>`);
 }

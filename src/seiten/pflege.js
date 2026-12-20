@@ -1,6 +1,6 @@
 // Pflegetool: Erfassungsmodule für Gebäude, Räume, Vereine, Ansprechpersonen, Personen und Kontakte,
 // dazu Einstellungen und Änderungsprotokoll. Nur mit dem jeweiligen Recht erreichbar.
-import { html, roh, seite, hinweis, weiter } from '../lib/html.js';
+import { html, roh, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../lib/html.js';
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { kennungErzeugen, einmalLinkErzeugen } from './konto.js';
 import { mailSenden } from '../lib/mail.js';
@@ -147,10 +147,6 @@ function werteLesen(felder, form) {
 }
 
 const csrfFeld = (sitzung) => html`<input type="hidden" name="csrf" value="${sitzung.csrf}">`;
-const verboten = (env, sitzung) => seite({ titel: 'Kein Zugriff', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 403,
-  inhalt: html`<div class="karte schmal"><h1>Kein Zugriff</h1><p>Für diese Seite fehlt Ihnen die Berechtigung.</p></div>` });
-const ungueltigesFormular = (env, sitzung) => seite({ titel: 'Formular abgelaufen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
-  inhalt: html`<div class="karte schmal"><h1>Formular abgelaufen</h1><p>Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.</p></div>` });
 const eindeutigFehler = (e) => /UNIQUE/i.test(String(e?.message || e));
 
 // ---------- Übersicht ----------

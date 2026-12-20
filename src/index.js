@@ -4,14 +4,10 @@ import { sitzungLaden, einstellung } from './lib/anmeldung.js';
 import { mailSenden } from './lib/mail.js';
 import * as konto from './seiten/konto.js';
 import * as pflege from './seiten/pflege.js';
-
-async function startseite(request, env, sitzung) {
-  return seite({ titel: 'Start', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
-    <div class="karte"><h1>Raumverwaltung Altes Amt Schuby</h1>
-      <p>Die öffentliche Raumübersicht mit allen Veranstaltungen entsteht im nächsten Schritt.</p>
-      ${sitzung?.person.darf('pflege.gebaeude') ? html`<a class="knopf haupt" href="/pflege">Zum Pflegetool</a>` : ''}
-    </div>` });
-}
+import * as registrierung from './seiten/registrierung.js';
+import * as buchung from './seiten/buchung.js';
+import * as freigabe from './seiten/freigabe.js';
+import * as uebersicht from './seiten/uebersicht.js';
 
 async function rechtstext(env, sitzung, titel, absaetze) {
   const anbieter = await einstellung(env, 'impressum_anbieter', '');
@@ -27,7 +23,17 @@ async function bearbeite(request, env) {
   const sitzung = await sitzungLaden(request, env);
 
   // Öffentlich
-  if (pfad === '/' && m === 'GET') return startseite(request, env, sitzung);
+  if (pfad === '/' && m === 'GET') return uebersicht.startseite(request, env, sitzung);
+  if (pfad === '/raeume') return registrierung.raeumeSeite(request, env, sitzung);
+  const terminPfad = pfad.match(/^\/termin\/(\d+)(\/kalender\.ics)?$/);
+  if (terminPfad && m === 'GET') {
+    const fehlt = () => nichtGefunden(env, sitzung);
+    return terminPfad[2] ? uebersicht.terminIcs(request, env, sitzung, terminPfad[1], fehlt) : uebersicht.terminSeite(request, env, sitzung, terminPfad[1], fehlt);
+  }
+
+  // Registrierung als Bucher (öffentlich)
+  if (pfad === '/registrieren') return m === 'POST' ? registrierung.registrieren(request, env, sitzung) : registrierung.registrierenSeite(request, env, sitzung);
+  if (pfad === '/registrieren/bestaetigen') return registrierung.bestaetigen(request, env, sitzung);
   if (pfad === '/impressum') return rechtstext(env, sitzung, 'Impressum', ['Der vollständige Impressumstext wird vor dem Start ergänzt.']);
   if (pfad === '/datenschutz') return rechtstext(env, sitzung, 'Datenschutz', ['Die vollständige Datenschutzerklärung wird vor dem Start ergänzt. Diese Seite lädt keine Inhalte von fremden Servern und setzt nur ein technisch nötiges Anmelde-Cookie.']);
   if (pfad === '/barrierefreiheit') return rechtstext(env, sitzung, 'Erklärung zur Barrierefreiheit', ['Ziel ist die Konformität mit WCAG 2.1 AA (BITV 2.0). Die vollständige Erklärung wird vor dem Start ergänzt.']);
@@ -38,6 +44,21 @@ async function bearbeite(request, env) {
   if (pfad === '/passwort') return m === 'POST' ? konto.passwortSpeichern(request, env) : konto.passwortSeite(request, env);
   if (pfad === '/passwort-vergessen') return m === 'POST' ? konto.vergessenAnfordern(request, env, mailSenden) : konto.vergessenSeite(request, env);
   if (pfad === '/einrichtung') return konto.einrichtung(request, env);
+
+  // Buchen, eigene Termine, Freigaben – nur angemeldet
+  if (['/buchen', '/meine-termine', '/freigaben'].some((x) => pfad === x || pfad.startsWith(`${x}/`))) {
+    if (!sitzung) return weiter('/anmelden');
+    if (pfad === '/buchen') return m === 'POST' ? buchung.buchen(request, env, sitzung) : buchung.buchenSeite(request, env, sitzung);
+    if (pfad === '/meine-termine') return buchung.meineTermine(request, env, sitzung);
+    if (pfad === '/freigaben') return freigabe.freigabenSeite(request, env, sitzung);
+    const a = pfad.match(/^\/meine-termine\/(\d+)\/absagen$/);
+    if (a && m === 'POST') return buchung.absagen(request, env, sitzung, a[1]);
+    const t = pfad.match(/^\/freigaben\/termin\/(\d+)$/);
+    if (t && m === 'POST') return freigabe.terminEntscheiden(request, env, sitzung, t[1]);
+    const r = pfad.match(/^\/freigaben\/registrierung\/(\d+)$/);
+    if (r && m === 'POST') return freigabe.registrierungEntscheiden(request, env, sitzung, r[1]);
+    return nichtGefunden(env, sitzung);
+  }
 
   // Pflegetool – nur angemeldet
   if (pfad === '/pflege' || pfad.startsWith('/pflege/')) {
