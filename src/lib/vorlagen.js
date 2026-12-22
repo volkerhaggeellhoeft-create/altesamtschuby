@@ -167,20 +167,20 @@ export async function darstellen(env, v) {
   const b = basis(env);
   const p = (s) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#141414">${esc(s)}</p>`;
   const kachel = v.kachel ? `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;background:#F6F7F2;border-radius:12px;border-left:5px solid #1238A8">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;background:#F6F7F2;border-radius:12px;border-left:5px solid #8FAE97">
       <tr><td style="padding:16px 18px">
         <div style="font-family:'Fira Sans Condensed',Arial,sans-serif;font-weight:700;font-size:20px;color:#141414;margin-bottom:8px">${esc(v.kachel.ueberschrift)}</div>
         <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.5;color:#141414">
           ${v.kachel.zeilen.map(([k, w]) => `<tr>${k ? `<td style="padding:2px 16px 2px 0;color:#3F4A3F;font-weight:700;vertical-align:top;white-space:nowrap">${esc(k)}</td>` : ''}<td style="padding:2px 0;vertical-align:top" ${k ? '' : 'colspan="2"'}>${esc(w)}</td></tr>`).join('')}
         </table></td></tr></table>` : '';
   const knopf = v.knopf?.url ? `
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#1B6B2A;border-radius:24px">
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#4C7358;border-radius:24px">
       <a href="${esc(v.knopf.url)}" style="display:inline-block;padding:13px 26px;font-weight:700;font-size:16px;color:#FFFFFF;text-decoration:none">${esc(v.knopf.text)}</a>
     </td></tr></table>` : '';
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(v.betreff)}</title></head>
 <body style="margin:0;padding:0;background:#F6F7F2;font-family:'Atkinson Hyperlegible',Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F7F2"><tr><td align="center" style="padding:24px 12px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:14px;border-top:5px solid #1B6B2A">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:14px;border-top:5px solid #4C7358">
     <tr><td style="padding:22px 28px 8px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
         ${b ? `<td style="padding-right:12px"><img src="${esc(b)}/wappen.png" width="40" height="44" alt="Wappen der Gemeinde Schuby" style="display:block"></td>` : ''}
@@ -192,7 +192,7 @@ export async function darstellen(env, v) {
       ${(v.absaetze || []).map(p).join('')}${kachel}${knopf}${(v.nach || []).map(p).join('')}
     </td></tr>
     <tr><td style="padding:16px 28px 22px;border-top:1px solid #E3E6DF;font-size:13px;line-height:1.5;color:#3F4A3F">
-      ${esc(anbieter)}${v.abmeldeUrl ? `<br><a href="${esc(v.abmeldeUrl)}" style="color:#1B5E26">Newsletter abbestellen</a>` : ''}
+      ${esc(anbieter)}${v.abmeldeUrl ? `<br><a href="${esc(v.abmeldeUrl)}" style="color:#35593F">Newsletter abbestellen</a>` : ''}
     </td></tr>
   </table></td></tr></table></body></html>`;
 

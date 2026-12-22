@@ -142,10 +142,10 @@ legend h2 { margin-bottom: 8px; }
 .naechstes h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--leise); margin: 0; font-family: inherit; }
 .naechstes-eintrag { display: flex; gap: 16px; align-items: center; padding: 12px; border-radius: 14px; background: var(--karte); text-decoration: none; color: var(--tinte); }
 .naechstes-eintrag.geplant { border: 2px dashed #8A938A; }
-.kalenderblatt { flex: none; width: 56px; height: 56px; border-radius: 12px; background: #E8ECF8; color: var(--blau);
+.kalenderblatt { flex: none; width: 56px; height: 56px; border-radius: 12px; background: #E6EDE4; color: var(--gruen-text);
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .kalenderblatt strong { font-size: 20px; } .kalenderblatt span { font-size: 13px; }
-.kalenderblatt.erstes { background: var(--blau); color: #fff; }
+.kalenderblatt.erstes { background: var(--gruen); color: #fff; }
 
 /* ---------- Steuerung ---------- */
 .steuerung { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
@@ -169,7 +169,7 @@ legend h2 { margin-bottom: 8px; }
 .block { margin: 0 2px; padding: 6px 8px; border-radius: 8px; font-size: 15px; line-height: 1.3; text-decoration: none; color: var(--tinte); overflow: hidden; min-width: 0; }
 .block strong { display: block; overflow: hidden; text-overflow: ellipsis; }
 .block-zeit, .block-verein { display: block; font-size: 13px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.block.belegt { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.block.belegt { background: #EDF2EC; border-left: 5px solid #8FAE97; }
 .block.geplant { background: #F7F8F5; border: 2px dashed #8A938A; color: var(--leise); }
 .block.verdeckt { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
 .frei { align-self: center; color: var(--leise); font-size: 15px; padding-left: 8px; }
@@ -183,7 +183,7 @@ legend h2 { margin-bottom: 8px; }
 .woche-tag h3 a { color: var(--tinte); }
 .eintraege { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
 .eintrag a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--tinte); font-size: 16px; }
-.eintrag.belegt a { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.eintrag.belegt a { background: #EDF2EC; border-left: 5px solid #8FAE97; }
 .eintrag.geplant a { background: #F7F8F5; border: 2px dashed #8A938A; }
 .eintrag.verdeckt a { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
 .eintrag-zeit { font-size: 14px; color: var(--leise); }
@@ -192,7 +192,7 @@ legend h2 { margin-bottom: 8px; }
 .legende { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; color: var(--leise); }
 .legende li { display: flex; align-items: center; gap: 8px; }
 .farbe { width: 22px; height: 16px; border-radius: 4px; display: inline-block; }
-.farbe.belegt { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.farbe.belegt { background: #EDF2EC; border-left: 5px solid #8FAE97; }
 .farbe.geplant { background: #F7F8F5; border: 2px dashed #8A938A; }
 .farbe.verdeckt { background: repeating-linear-gradient(135deg, #E4E6E8 0 4px, #C9CDD2 4px 8px); }
 
