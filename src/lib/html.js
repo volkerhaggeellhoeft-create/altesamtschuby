@@ -97,7 +97,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/symbole/apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Altes Amt">
-<meta name="theme-color" content="#1B6B2A">
+<meta name="theme-color" content="#FFFFFF">
 <script src="/app.js"></script>
 </head>
 <body>
