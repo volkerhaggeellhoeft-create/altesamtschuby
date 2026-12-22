@@ -24,9 +24,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const navi = document.getElementById('navi');
   if (knopf && navi) {
     const setzen = (offen) => { knopf.setAttribute('aria-expanded', String(offen)); navi.classList.toggle('offen', offen); };
-    knopf.addEventListener('click', () => setzen(knopf.getAttribute('aria-expanded') !== 'true'));
+    knopf.addEventListener('click', () => {
+      const offen = knopf.getAttribute('aria-expanded') !== 'true';
+      setzen(offen);
+      if (offen) navi.querySelector('a')?.focus({ preventScroll: true });
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && knopf.getAttribute('aria-expanded') === 'true') { setzen(false); knopf.focus(); }
+    });
+    // Tippen neben das Menü schließt es
+    document.addEventListener('click', (e) => {
+      if (knopf.getAttribute('aria-expanded') === 'true' && !navi.contains(e.target) && !knopf.contains(e.target)) setzen(false);
     });
   }
   installationZeigen();

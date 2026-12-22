@@ -40,6 +40,35 @@ const SICHERHEITSKOPF = {
   'Cache-Control': 'no-store',
 };
 
+// Symbole der unteren Leiste am Handy (eigene Zeichnungen, 24 x 24)
+const SYMBOLE = {
+  termine: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/>',
+  raeume: '<path d="M4 20V9.5L12 4l8 5.5V20z"/><path d="M9.5 20v-6h5v6"/>',
+  anfragen: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
+  meine: '<path d="M7 4h10a2 2 0 0 1 2 2v14l-7-4-7 4V6a2 2 0 0 1 2-2z"/>',
+  freigaben: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16 9.5"/>',
+  pflege: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  mehr: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+};
+const symbol = (name) => roh(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOLE[name]}</svg>`);
+
+// Untere Leiste am Handy: die drei wichtigsten Ziele je Rolle, alles Weitere unter „Mehr“
+function leiste(person, aktiv) {
+  const ziele = [['/', 'Termine', 'start', 'termine']];
+  const anfragen = person?.darf('termin.anfragen');
+  const freigeben = person && (person.darf('termin.freigeben') || person.darf('registrierung.bewerten'));
+  if (anfragen) ziele.push(['/buchen', 'Anfragen', 'buchen', 'anfragen']);
+  if (freigeben) ziele.push(['/freigaben', 'Freigaben', 'freigaben', 'freigaben']);
+  else if (anfragen) ziele.push(['/meine-termine', 'Meine', 'meine', 'meine']);
+  if (person?.darf('pflege.gebaeude') && ziele.length < 3) ziele.push(['/pflege', 'Pflege', 'pflege', 'pflege']);
+  if (ziele.length < 3) ziele.splice(1, 0, ['/raeume', 'Räume', 'raeume', 'raeume']);
+  if (ziele.length < 3) ziele.push(['/registrieren', 'Buchen', 'registrieren', 'anfragen']);
+  return html`<nav class="leiste" aria-label="Schnellzugriff">
+    ${ziele.map(([ort, text, schluessel, bild]) => html`<a href="${ort}" ${aktiv === schluessel ? roh('aria-current="page"') : ''}>${symbol(bild)}<span>${text}</span></a>`)}
+    <button class="menue-knopf" type="button" aria-expanded="false" aria-controls="navi">${symbol('mehr')}<span>Mehr</span></button>
+  </nav>`;
+}
+
 export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'produktion', status = 200, kopfzeilen = {} }) {
   const punkt = (ort, text, schluessel) => html`<a href="${ort}" ${aktiv === schluessel ? roh('aria-current="page"') : ''}>${text}</a>`;
   const navi = html`
@@ -60,7 +89,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="author" content="Volker Hagge Ellhöft, Schuby">
 <title>${titel} · Raumverwaltung Altes Amt Schuby</title>
 <link rel="stylesheet" href="/app.css">
@@ -68,7 +97,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/symbole/apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Altes Amt">
-<meta name="theme-color" content="#1B6B2A">
+<meta name="theme-color" content="#FFFFFF">
 <script src="/app.js"></script>
 </head>
 <body>
@@ -79,7 +108,7 @@ ${umgebung === 'test' ? html`<div class="testband">Testsystem – keine echten B
     <img src="/wappen.png" alt="Wappen der Gemeinde Schuby" width="52" height="57">
     <span><span class="marke-name">Altes Amt Schuby</span><span class="marke-zusatz">Raumverwaltung der Gemeinde Schuby</span></span>
   </a>
-  <button class="menue-knopf" type="button" aria-expanded="false" aria-controls="navi">Menü</button>
+  ${person || aktiv === 'anmelden' ? '' : html`<a class="kopf-anmelden" href="/anmelden">Anmelden</a>`}
   <nav class="navi" id="navi" aria-label="Hauptnavigation">${navi}</nav>
 </div></header>
 <main id="inhalt">${inhalt}</main>
@@ -87,6 +116,7 @@ ${umgebung === 'test' ? html`<div class="testband">Testsystem – keine echten B
   <a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/barrierefreiheit">Erklärung zur Barrierefreiheit</a><a href="/app">App fürs Handy</a>
   <span class="urheber">Software: Volker Hagge Ellhöft, Schuby</span>
 </div></footer>
+${leiste(person, aktiv)}
 </body>
 </html>`;
   return new Response(body.s, { status, headers: { ...SICHERHEITSKOPF, ...kopfzeilen } });
