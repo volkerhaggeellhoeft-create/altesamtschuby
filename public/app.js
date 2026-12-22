@@ -37,6 +37,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (knopf.getAttribute('aria-expanded') === 'true' && !navi.contains(e.target) && !knopf.contains(e.target)) setzen(false);
     });
   }
+  // Anleitung auf /app: am iPhone zuerst das iPhone zeigen und nur die passende iOS-Version aufklappen
+  const iphone = document.getElementById('anleitung-iphone');
+  if (iphone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    document.getElementById('anleitung-android')?.before(iphone);
+    const version = Number(navigator.userAgent.match(/Version\/(\d+)/)?.[1] || 0);
+    const passend = version >= 27 ? '27' : version === 26 ? '26' : version ? '18' : '';
+    if (passend) iphone.querySelectorAll('details[data-ios]').forEach((d) => { d.open = d.dataset.ios === passend; });
+  }
   installationZeigen();
   document.querySelectorAll('[data-installieren]').forEach((k) => k.addEventListener('click', async () => {
     if (!installation) return;
