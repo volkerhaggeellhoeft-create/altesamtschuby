@@ -224,8 +224,7 @@ legend h2 { margin-bottom: 8px; }
 .fuss .urheber { margin-left: auto; color: #D9DCD5; }
 
 /* ---------- Handy und App ---------- */
-.menue-knopf { display: none; }
-.nur-als-app { display: none; }
+.leiste, .datumsleiste, .kopf-anmelden, .nur-als-app { display: none; }
 @media (display-mode: standalone) { .nur-als-app { display: block; } .app-kasten { display: none; } }
 [hidden] { display: none !important; }
 .schritte { margin: 0; padding-left: 24px; }
@@ -235,47 +234,120 @@ legend h2 { margin-bottom: 8px; }
 .naechstes { flex-basis: min(320px, 100%); min-width: 0; }
 .naechstes-eintrag > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .raumliste { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
-@media (max-width: 720px) {
-  main { padding: 20px 16px 40px; }
-  .karte { padding: 18px; }
-  .kopf-innen { padding: 10px 16px; gap: 0 12px; }
-  .marke { gap: 10px; min-width: 0; }
-  .marke img { width: 40px; height: 44px; }
-  .marke-name { font-size: 20px; }
-  .marke-zusatz { font-size: 13px; }
-  .js .marke { flex: 1 1 0; }
-  .js .menue-knopf { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border: 2px solid var(--tinte); border-radius: 24px;
-    background: var(--karte); color: var(--tinte); font: inherit; font-weight: 700; cursor: pointer; }
-  .js .menue-knopf[aria-expanded="true"] { background: var(--tinte); color: #fff; }
-  .js .navi { display: none; }
-  .js .navi.offen { display: flex; flex-direction: column; align-items: stretch; flex: 1 0 100%; margin: 10px 0 0; }
-  .js .navi.offen a { min-height: 48px; border-top: 1px solid #E3E6DF; }
-  .js .navi.offen a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--gruen); }
-  .js .navi.offen a.anmelden-knopf { justify-content: center; margin-top: 8px; border-top: 0; box-shadow: none; }
-  .js .navi.offen .wer { align-self: flex-start; margin: 8px 0; }
-  .buehne { padding: 20px 16px; }
-  .naechstes { padding: 14px 12px; }
-  .naechstes-eintrag { gap: 12px; padding: 10px; }
-  .zeile.zwischen { margin-bottom: 14px; }
-  .umschalter a { padding: 0 18px; }
-  .fuss .urheber { margin-left: 0; }
 
-  /* Tagesplan: statt Zeitstrahl eine Liste je Raum */
-  .tagesplan-innen { min-width: 0; padding: 4px 16px; }
-  .plan-zeile { flex-direction: column; gap: 8px; padding: 14px 0; }
-  .plan-zeile:last-child { border-bottom: 0; }
+@media (max-width: 720px) {
+  :root { --grund: #F4F5F2; --linie-zart: #E4E7E1; --schatten: 0 1px 2px rgba(20,30,20,.05), 0 6px 20px rgba(20,30,20,.06); }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 30px; } h2 { font-size: 24px; } h3 { font-size: 20px; }
+  main { padding: 20px 16px 32px; }
+  .karte { padding: 20px 18px; border-radius: 22px; box-shadow: var(--schatten); margin-bottom: 18px; }
+  .zeile.zwischen { margin-bottom: 14px; }
+  .testband { font-size: 13px; padding: 2px; }
+
+  /* Kopf: schlank und weiß */
+  .kopf { border-bottom: 1px solid var(--linie-zart); position: sticky; top: 0; z-index: 5; }
+  .kopf-innen { padding: 8px 16px; gap: 0 12px; }
+  .marke { gap: 10px; min-width: 0; flex: 1 1 0; }
+  .marke img { width: 34px; height: 37px; }
+  .marke-name { font-size: 21px; text-transform: none; }
+  .marke-zusatz { display: none; }
+  .js .kopf-anmelden { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #E6F0E8; color: var(--gruen-text); font-weight: 700; text-decoration: none; }
+
+  /* Untere Leiste */
+  .js .leiste { display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--linie-zart);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .leiste a, .leiste button { flex: 1 1 0; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; border-radius: 16px; background: none; color: var(--leise); font: inherit; font-size: 13px; line-height: 1.2; text-decoration: none; cursor: pointer; }
+  .leiste a[aria-current="page"], .leiste button[aria-expanded="true"] { color: var(--gruen-text); font-weight: 700; background: #E6F0E8; }
+
+  /* Menü „Mehr“ als Blatt von unten */
+  .js .navi { display: none; }
+  .js .navi.offen { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; position: fixed; z-index: 15; left: 0; right: 0; margin: 0;
+    bottom: calc(70px + env(safe-area-inset-bottom)); max-height: 70vh; overflow-y: auto; padding: 14px 16px 18px; background: #fff;
+    border-radius: 26px 26px 0 0; box-shadow: 0 0 0 100vmax rgba(20,30,20,.45); }
+  .navi.offen a { min-height: 52px; padding: 10px 14px; border-radius: 14px; }
+  .navi.offen a[aria-current="page"] { box-shadow: none; background: #E6F0E8; color: var(--gruen-text); }
+  .navi.offen a.anmelden-knopf { justify-content: center; margin-top: 8px; border-radius: 26px; }
+  .navi.offen .wer { order: -1; align-self: flex-start; margin: 0 0 6px 14px; font-weight: 700; }
+
+  /* Startseite: das nächste Ereignis groß, weitere darunter */
+  .buehne { padding: 0; margin-bottom: 26px; background: none; box-shadow: none; border-radius: 0; gap: 16px; }
+  .buehne-text { gap: 0; flex-basis: 100%; }
+  .buehne-text h1 { font-size: 30px; line-height: 1.1; }
+  .buehne-text .etikett, .buehne-text p, .buehne-text .zeile { display: none; }
+  .naechstes { padding: 0; background: none; gap: 10px; flex-basis: 100%; }
+  .naechstes h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .naechstes-eintrag { padding: 12px 14px; gap: 14px; border-radius: 20px; box-shadow: var(--schatten); }
+  .kalenderblatt { background: #EEF1EB; color: var(--tinte); border-radius: 14px; width: 52px; height: 52px; }
+  .naechstes h2 + .naechstes-eintrag { background: linear-gradient(150deg, #1F7A31, #124D1D); color: #fff; padding: 22px 20px; align-items: flex-start; border: 0; border-radius: 26px; }
+  .naechstes h2 + .naechstes-eintrag > span:last-child::before { content: "Als Nächstes"; display: block; font-size: 14px; margin-bottom: 4px; }
+  .naechstes h2 + .naechstes-eintrag.geplant > span:last-child::before { content: "Als Nächstes geplant, noch nicht freigegeben"; }
+  .naechstes h2 + .naechstes-eintrag strong { line-height: 1.2; }
+  .naechstes h2 + .naechstes-eintrag > span:last-child > strong { display: block; font-size: 25px; margin-bottom: 6px; }
+  .naechstes h2 + .naechstes-eintrag .leise { color: #fff; }
+  .naechstes h2 + .naechstes-eintrag .kalenderblatt { background: #fff; color: #124D1D; width: 60px; height: 64px; }
+  .naechstes h2 + .naechstes-eintrag .kalenderblatt strong { font-size: 26px; }
+
+  /* Ansicht und Datum */
+  .steuerung { gap: 14px; margin-bottom: 14px; flex-direction: column-reverse; align-items: stretch; }
+  .steuerung > .zeile { flex-wrap: nowrap; gap: 8px; }
+  .steuerung > .zeile + .zeile { flex-wrap: wrap; }
+  .zeitraum { font-size: 20px; flex: 1 1 0; margin: 0; order: -1; min-width: 0; }
+  .rund { width: 44px; height: 44px; flex: none; border: 0; background: #fff; box-shadow: var(--schatten); }
+  .steuerung .knopf.klein { min-height: 44px; border: 0; box-shadow: var(--schatten); }
+  .umschalter { border: 0; background: #E5E8E2; padding: 4px; border-radius: 18px; flex: 1 1 100%; }
+  .umschalter a { flex: 1; justify-content: center; padding: 0 10px; background: none; border-radius: 14px; }
+  .umschalter a[aria-current="page"] { background: #fff; color: var(--tinte); box-shadow: 0 1px 4px rgba(20,30,20,.18); }
+  .datumsleiste { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
+  .datumsleiste a { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0 9px; border-radius: 18px; text-decoration: none; color: var(--tinte); font-size: 14px; position: relative; }
+  .datumsleiste strong { font-size: 20px; line-height: 1.25; }
+  .datumsleiste .heute strong { color: var(--gruen-text); text-decoration: underline; text-underline-offset: 3px; }
+  .datumsleiste a[aria-current="date"] { background: var(--gruen); color: #fff; }
+  .datumsleiste a[aria-current="date"] strong { color: #fff; }
+  .tag-punkt { width: 6px; height: 6px; border-radius: 3px; }
+  .tag-punkt.voll { background: currentColor; }
+
+  /* Termine als Karten */
+  .karte.tagesplan { background: none; box-shadow: none; border-radius: 0; overflow: visible; padding: 0; }
+  .tagesplan-innen { min-width: 0; padding: 0; }
+  .plan-zeile { flex-direction: column; gap: 10px; padding: 0 0 22px; border: 0; }
   .plan-zeile.kopfzeile { display: none; }
-  .plan-raum { width: auto; align-self: auto; padding: 0; }
-  .plan-spur { display: flex; flex-direction: column; gap: 8px; background: none; }
-  .block { margin: 0; padding: 10px 12px; font-size: 17px; min-height: 48px; }
+  .plan-raum { width: auto; align-self: auto; padding: 0; font-size: 18px; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
+  .plan-raum .klein-text { font-weight: 400; }
+  .plan-spur { display: flex; flex-direction: column; gap: 10px; background: none; }
+  .block, .eintrag a { margin: 0; padding: 14px 16px; font-size: 18px; min-height: 48px; border-radius: 18px; box-shadow: var(--schatten); }
   .block strong, .block-zeit, .block-verein { white-space: normal; overflow-wrap: anywhere; }
-  .block-zeit, .block-verein { font-size: 15px; }
-  .frei { align-self: flex-start; padding: 0; }
+  .block-zeit, .block-verein, .eintrag-zeit { font-size: 15px; }
+  .block.belegt, .eintrag.belegt a { background: #fff; border-left: 6px solid var(--gruen); }
+  .block.geplant, .eintrag.geplant a { background: #FBFBF9; border: 2px dashed #8A938A; box-shadow: none; }
+  .block.verdeckt, .eintrag.verdeckt a { border-left: 6px solid #6B7178; box-shadow: none; }
+  .farbe.belegt { background: #fff; border-left-color: var(--gruen); }
+  .frei { align-self: stretch; padding: 13px 16px; border-radius: 18px; background: #EAEDE7; }
+  .karte.liste { background: none; box-shadow: none; padding: 0; }
+  .woche { gap: 10px; }
+  .woche-tag { background: none; box-shadow: none; padding: 0; min-height: 0; }
+  .woche-tag.heute { outline: 0; }
+  .woche-tag > p { margin: 0 0 8px; }
+
+  /* Formulare und Knöpfe */
+  input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=time], input[type=date], input[type=url], select, textarea {
+    border: 1.5px solid #78817A; border-radius: 14px; min-height: 54px; }
+  .knopf { min-height: 52px; border-radius: 26px; }
+  .knopf.klein { min-height: 44px; }
+  form .knopf.haupt[type=submit] { flex: 1 1 auto; justify-content: center; }
+  .kachel, .raum-info, .anfrage { border-radius: 18px; }
+  .kacheln { gap: 12px; }
+  .newsletter-kasten { border-left: 0; margin-top: 18px; }
+  .fuss { background: none; color: var(--leise); }
+  .fuss-innen { padding: 16px; font-size: 15px; }
+  .fuss a { color: var(--leise); }
+  .fuss .urheber { margin-left: 0; color: var(--leise); }
 
   /* Meine Termine: je Termin eine Karte, damit Status und Absage ohne Schieben sichtbar sind */
   .handy-karten thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .handy-karten table, .handy-karten tbody, .handy-karten tr, .handy-karten td { display: block; }
-  .handy-karten tr { border: 1px solid #E3E6DF; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .handy-karten tr { border: 1px solid var(--linie-zart); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
   .handy-karten td { border: 0; padding: 3px 0; overflow-wrap: anywhere; }
   .handy-karten td:empty { display: none; }
 }
+@media (max-width: 380px) { .steuerung > .zeile:first-child { flex-wrap: wrap; } .steuerung .zeitraum { flex-basis: 100%; } }

@@ -65,6 +65,14 @@ function tagAnsicht(raeume, termine, datum) {
   </section>`;
 }
 
+function datumsleiste(montag, gewaehlt, heute, belegteTage, params) {
+  return html`<nav class="datumsleiste" aria-label="Tag wählen">${[0, 1, 2, 3, 4, 5, 6].map((i) => plusTage(montag, i)).map((d) => html`
+    <a href="${link(params, { datum: d })}" class="${d === heute ? 'heute' : ''}" ${d === gewaehlt ? html`aria-current="date"` : ''}>
+      <span aria-hidden="true">${wochentagKurz(d)}</span><strong aria-hidden="true">${Number(d.slice(8, 10))}</strong>
+      <span class="tag-punkt ${belegteTage.has(d) ? 'voll' : ''}" aria-hidden="true"></span>
+      <span class="nur-vorlesen">${datumLang(d)}${belegteTage.has(d) ? ', mit Terminen' : ''}</span></a>`)}</nav>`;
+}
+
 function eintrag(t, mitDatum = false) {
   return html`<li class="eintrag ${klasse(t)}"><a href="/termin/${t.id}">
     <span class="eintrag-zeit">${mitDatum ? `${datumKurz(t.datum)}, ` : ''}${t.beginn}–${t.ende} Uhr</span>
@@ -115,9 +123,13 @@ export async function startseite(request, env, sitzung) {
   if (ansicht === 'liste') { bis = plusTage(datum, 59); schritt = 60; ueberschrift = `ab ${datumLang(datum)}`; }
   const termine = await termineZeitraum(env, person, { von, bis, gebaeudeId: gid });
 
-  // "Als Nächstes": die nächsten drei sichtbaren Veranstaltungen ab jetzt
+  // Datumsleiste am Handy: die Woche des gewählten Tages, Punkt = an diesem Tag findet etwas statt
+  const montag = wochenbeginn(datum);
+  const belegteTage = new Set((ansicht === 'tag' ? await termineZeitraum(env, person, { von: montag, bis: plusTage(montag, 6), gebaeudeId: gid }) : []).map((t) => t.datum));
+
+  // "Als Nächstes": die nächsten drei Veranstaltungen ab jetzt, ohne die nur als „Gebucht“ gezeigten
   const naechste = (await termineZeitraum(env, person, { von: heute.datum, bis: plusTage(heute.datum, 120), gebaeudeId: gid }))
-    .filter((t) => t.datum > heute.datum || t.ende > heute.uhrzeit).slice(0, 3);
+    .filter((t) => !t.verdeckt && (t.datum > heute.datum || t.ende > heute.uhrzeit)).slice(0, 3);
 
   const inhalt = html`
   <section class="buehne" aria-labelledby="h-buehne">
@@ -158,6 +170,7 @@ export async function startseite(request, env, sitzung) {
         <a href="${link(params, { ansicht: k })}" ${k === ansicht ? html`aria-current="page"` : ''}>${t}</a>`)}</nav>
     </div>
   </div>
+  ${ansicht === 'tag' ? datumsleiste(montag, datum, heute.datum, belegteTage, params) : ''}
   ${ansicht === 'tag' ? tagAnsicht(raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
   ${legende()}
   ${newsletterKasten()}
