@@ -56,6 +56,19 @@ export const MODULE = {
     spalten: [['gebaeude', 'Gebäude'], ['bezeichnung', 'Raum'], ['plaetze', 'Plätze'], ['barrierefrei', 'Barrierefrei', (v) => (v ? 'ja' : 'nein')]],
     pruefen: (w) => (w.nutzung_von && w.nutzung_bis && w.nutzung_von >= w.nutzung_bis ? '„Nutzbar bis“ muss nach „Nutzbar von“ liegen.' : null),
   },
+  material: {
+    tabelle: 'material', titel: 'Zusatzmaterial', einzahl: 'Material', recht: 'pflege.raeume', ordnung: 'g.bezeichnung, t.bezeichnung',
+    beschreibung: 'Beamer, Mikrofonanlage, Geschirr, Stehtische … mit Stückzahl',
+    liste: 'SELECT t.*, g.bezeichnung AS gebaeude FROM material t JOIN gebaeude g ON g.id = t.gebaeude_id',
+    felder: [
+      { name: 'gebaeude_id', label: 'Gebäude', typ: 'auswahl', pflicht: true, optionen: gebaeudeListe },
+      { name: 'bezeichnung', label: 'Bezeichnung', pflicht: true, hilfe: 'z. B. Beamer, Geschirr für 50 Personen, Stehtisch' },
+      { name: 'anzahl', label: 'Stückzahl', typ: 'zahl', pflicht: true, standard: '1', hilfe: 'So viele können gleichzeitig verliehen werden' },
+      { name: 'beschreibung', label: 'Beschreibung', typ: 'textarea', hilfe: 'Was Bucher wissen müssen, z. B. Anschlüsse oder Abholung' },
+    ],
+    spalten: [['gebaeude', 'Gebäude'], ['bezeichnung', 'Material'], ['anzahl', 'Stückzahl']],
+    pruefen: (w) => (w.anzahl != null && !(Number.isInteger(Number(w.anzahl)) && Number(w.anzahl) >= 1) ? 'Die Stückzahl muss eine ganze Zahl ab 1 sein.' : null),
+  },
   vereine: {
     tabelle: 'verein', titel: 'Vereine', einzahl: 'Verein', recht: 'pflege.vereine', ordnung: 'name',
     beschreibung: 'Vereine aus Schuby mit Ansprechpersonen',

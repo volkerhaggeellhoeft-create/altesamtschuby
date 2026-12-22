@@ -15,9 +15,10 @@ import { jetzt, istDatum, istUhrzeit, datumLang, datumKurz } from '../lib/zeit.j
 import { konflikte, terminLaden } from '../lib/termine.js';
 import { sperrenFuer } from '../lib/sperren.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
+import { terminMaterialPruefen } from '../lib/material.js';
 
 async function raeumeLaden(env) {
-  return (await env.DB.prepare(`SELECT r.id, r.bezeichnung, r.nutzung_von, r.nutzung_bis, g.bezeichnung AS gebaeude_name
+  return (await env.DB.prepare(`SELECT r.id, r.bezeichnung, r.gebaeude_id, r.nutzung_von, r.nutzung_bis, g.bezeichnung AS gebaeude_name
     FROM raum r JOIN gebaeude g ON g.id = r.gebaeude_id WHERE r.aktiv = 1 AND g.aktiv = 1 ORDER BY g.bezeichnung, r.bezeichnung`).all()).results;
 }
 
@@ -47,7 +48,9 @@ async function zielPruefen(env, t, w, raeume) {
     if (belegt.length) ff.beginn = `Der Raum ist zu dieser Zeit schon vergeben (${belegt.map((k) => `${k.beginn}–${k.ende} Uhr`).join(', ')}). Bitte wählen Sie eine andere Zeit.`;
     else if ((await sperrenFuer(env, { raum_id: raum.id, datum: w.datum, beginn: w.beginn, ende: w.ende })).length) ff.beginn = 'Der Raum ist in dieser Zeit gesperrt. Bitte wählen Sie eine andere Zeit.';
   }
-  return { ff, raum, anfragen: andere.filter((k) => k.status === 'geplant') };
+  // Zusatzmaterial geht mit; reicht es zur neuen Zeit nicht, gibt es nur einen Hinweis.
+  const material = Object.keys(ff).length ? '' : await terminMaterialPruefen(env, t.id, { gebaeude_id: raum.gebaeude_id, datum: w.datum, beginn: w.beginn, ende: w.ende });
+  return { ff, raum, anfragen: andere.filter((k) => k.status === 'geplant'), material };
 }
 
 // Führt die Verlegung aus und benachrichtigt Bucher und bereits angefragte Caterer.
@@ -135,12 +138,12 @@ export async function gemeindeAbsenden(request, env, sitzung, idText) {
   if (!t) return weiter(`/termin/${idText}`);
   const raeume = await raeumeLaden(env);
   const w = lesen(f);
-  const { ff, raum, anfragen } = await zielPruefen(env, t, w, raeume);
+  const { ff, raum, anfragen, material } = await zielPruefen(env, t, w, raeume);
   const opt = { aktion: `/termin/${t.id}/verlegen`, zurueck: `/termin/${t.id}` };
   if (Object.keys(ff).length) return zeige(env, sitzung, 'Termin verlegen', formular(sitzung, t, raeume, w, { ...opt, fehler: 'Bitte prüfen Sie Ihre Angaben.', ff }), 'freigaben', 400);
   const fehler = await ausfuehren(env, sitzung.person, t, { raum_id: raum.id, datum: w.datum, beginn: w.beginn, ende: w.ende });
   if (fehler) return zeige(env, sitzung, 'Termin verlegen', formular(sitzung, t, raeume, w, { ...opt, fehler }), 'freigaben', 409);
-  const zusatz = anfragen.length ? ` Zur neuen Zeit liegen ${anfragen.length} offene Anfrage(n) vor; sie können unter „Freigaben“ nur noch abgelehnt werden.` : '';
+  const zusatz = (material ? ` Hinweis zum Zusatzmaterial: ${material} Bitte passen Sie das Material an.` : '') + (anfragen.length ? ` Zur neuen Zeit liegen ${anfragen.length} offene Anfrage(n) vor; sie können unter „Freigaben“ nur noch abgelehnt werden.` : '');
   return weiter(`/termin/${t.id}?ok=${encodeURIComponent(`Der Termin ist auf ${datumLang(w.datum)}, ${w.beginn} bis ${w.ende} Uhr verlegt.${zusatz}`)}`);
 }
 
@@ -209,6 +212,8 @@ export async function wuenscheBlock(env, sitzung) {
     x.belegt = andere.filter((k) => k.status === 'belegt');
     x.anfragen = andere.filter((k) => k.status === 'geplant');
     x.gesperrt = (await sperrenFuer(env, x)).length > 0;
+    const zielRaum = await env.DB.prepare('SELECT gebaeude_id FROM raum WHERE id = ?').bind(x.raum_id).first();
+    x.material = await terminMaterialPruefen(env, x.termin_id, { gebaeude_id: zielRaum.gebaeude_id, datum: x.datum, beginn: x.beginn, ende: x.ende });
   }
   return html`<section class="karte" aria-labelledby="h-verlegung">
     <h2 id="h-verlegung">Verlegungswünsche <span class="zahl">${liste.length}</span></h2>
@@ -223,6 +228,7 @@ export async function wuenscheBlock(env, sitzung) {
       </dl>
       ${x.belegt.length ? html`<p class="hinweis fehler">Die gewünschte Zeit ist inzwischen vergeben (${x.belegt.map((k) => `${k.beginn}–${k.ende} ${k.titel}`).join(', ')}). Der Wunsch kann nur abgelehnt werden.</p>` : ''}
       ${x.gesperrt ? html`<p class="hinweis fehler">Der Raum ist zur gewünschten Zeit gesperrt. Der Wunsch kann nur abgelehnt werden.</p>` : ''}
+      ${x.material ? html`<p class="hinweis info">Zusatzmaterial: ${x.material} Nach der Freigabe bitte <a href="/termin/${x.termin_id}/material">das Material anpassen</a>.</p>` : ''}
       ${x.anfragen.length ? html`<p class="hinweis info">Zur gewünschten Zeit liegt eine offene Anfrage vor (${x.anfragen.map((k) => k.titel).join(', ')}). Nach der Freigabe kann sie nur noch abgelehnt werden.</p>` : ''}
       <form method="post" action="/freigaben/verlegung/${x.id}">
         <input type="hidden" name="csrf" value="${sitzung.csrf}">

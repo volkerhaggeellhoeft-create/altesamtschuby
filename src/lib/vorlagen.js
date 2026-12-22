@@ -14,17 +14,19 @@ import { einstellung } from './anmeldung.js';
 import { terminLaden } from './termine.js';
 import { icsFuerTermin, icsMehrere } from './kalender.js';
 import { datumLang } from './zeit.js';
+import { terminMaterial, materialText } from './material.js';
 
 const basis = (env) => (env.BASIS_URL || '').replace(/\/+$/, '');
 const hostVon = (env) => { try { return new URL(basis(env)).hostname; } catch { return 'raumverwaltung'; } };
 
 async function terminDaten(env, termin) {
   const t = { ...(await terminLaden(env, termin.id)), ...(termin.ablehnungsgrund ? { ablehnungsgrund: termin.ablehnungsgrund } : {}) };
+  t.material = materialText(await terminMaterial(env, termin.id));
   const g = await env.DB.prepare('SELECT * FROM gebaeude WHERE id = ?').bind(t.gebaeude_id).first();
   return { t, g };
 }
 
-function terminKachel(t, g, { mitKontakt = false, mitOeffentlich = true } = {}) {
+function terminKachel(t, g, { mitKontakt = false, mitOeffentlich = true, mitMaterial = true } = {}) {
   return {
     ueberschrift: t.titel,
     zeilen: [
@@ -33,6 +35,7 @@ function terminKachel(t, g, { mitKontakt = false, mitOeffentlich = true } = {}) 
       ['Ort', `${t.raum_name}, ${g.bezeichnung}${g.strasse ? `, ${g.strasse}, ${g.plz} ${g.ort}` : ''}`],
       ...(t.verein_name ? [['Verein', t.verein_name]] : []),
       ...(mitOeffentlich ? [['Anzeige', t.oeffentlich ? 'öffentlich' : 'nicht öffentlich (nur „Gebucht“)']] : []),
+      ...(t.material && mitMaterial ? [['Zusatzmaterial', t.material]] : []),
       ...(mitKontakt ? [['Kontakt', `${t.kontakt_name}, Telefon ${t.kontakt_telefon}, ${t.kontakt_email}`]] : []),
       ...(t.beschreibung && mitKontakt ? [['Beschreibung', t.beschreibung]] : []),
     ],
@@ -144,7 +147,7 @@ export async function vorlage(env, n) {
       const vorher = ['Bisher', `${datumLang(a.datum)}, ${a.beginn} bis ${a.ende} Uhr, ${a.raum_name}`];
       if (n.art === 'catering_verlegt') {
         const k = n.kontakt;
-        const kachel = terminKachel(t, g, { mitKontakt: true, mitOeffentlich: false });
+        const kachel = terminKachel(t, g, { mitKontakt: true, mitOeffentlich: false, mitMaterial: false });
         return { betreff: `Verlegt: ${t.titel}, jetzt am ${datumLang(t.datum)}`, titel: 'Veranstaltung verlegt',
           absaetze: [`Guten Tag ${k.name || k.firma},`, 'die Veranstaltung, für die Sie eine Catering-Anfrage erhalten haben, findet zu einer anderen Zeit statt. Bitte stimmen Sie sich bei Bedarf direkt mit der anfragenden Person ab.'],
           kachel: { ...kachel, zeilen: [...kachel.zeilen, vorher] }, antwortAn: t.kontakt_email,
@@ -203,7 +206,7 @@ export async function vorlage(env, n) {
     case 'catering_absage': {
       const { t, g } = await terminDaten(env, n.termin);
       const k = n.kontakt;
-      const kachel = terminKachel(t, g, { mitKontakt: true, mitOeffentlich: false });
+      const kachel = terminKachel(t, g, { mitKontakt: true, mitOeffentlich: false, mitMaterial: false });
       if (n.art === 'catering_kopie') {
         return { betreff: `Kopie: Catering-Anfrage an ${k.firma || k.name}`, titel: 'Kopie Ihrer Catering-Anfrage',
           absaetze: [`Guten Tag ${t.kontakt_name},`, `diese Anfrage haben wir nach der Freigabe Ihres Termins an ${k.firma || k.name} geschickt. Der Anbieter meldet sich direkt bei Ihnen.`],
@@ -217,6 +220,17 @@ export async function vorlage(env, n) {
           : 'für eine Veranstaltung im Alten Amt Schuby wird Catering angefragt. Bitte nehmen Sie direkt Kontakt mit der anfragenden Person auf, um Umfang und Preis abzusprechen.'],
         kachel, antwortAn: t.kontakt_email, nach: absage ? [] : ['Sie können direkt auf diese Mail antworten. Die Antwort geht an die anfragende Person.'],
         ics: terminIcs(env, t, g, absage) };
+    }
+    case 'material_heute': {
+      const termine = [];
+      for (const x of n.posten) {
+        const t = termine.find((y) => y.id === x.id) || (termine.push({ ...x, liste: [] }), termine[termine.length - 1]);
+        t.liste.push(`${x.anzahl} × ${x.material}`);
+      }
+      return { betreff: `Heute bereitstellen: Zusatzmaterial für ${termine.length} ${termine.length === 1 ? 'Termin' : 'Termine'}`, titel: 'Zusatzmaterial für heute',
+        absaetze: [`Guten Tag ${name(n.person)},`, `für heute, ${datumLang(n.datum)}, ist dieses Zusatzmaterial gebucht:`],
+        kachel: { ueberschrift: 'Bereitstellen', zeilen: termine.map((t) => [`${t.beginn}–${t.ende} Uhr, ${t.raum_name}`, `${t.titel} (${t.kontakt_name}): ${t.liste.join(', ')}`]) },
+        knopf: { text: 'Zur Übersicht', url: `${basis(env)}/` } };
     }
     case 'erinnerung_offen':
       return { betreff: `${n.anfragen.length} offene ${n.anfragen.length === 1 ? 'Anfrage' : 'Anfragen'} warten auf Freigabe`, titel: 'Offene Anfragen',

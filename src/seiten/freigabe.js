@@ -17,6 +17,7 @@ import { konflikte, terminLaden } from '../lib/termine.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
 import { kennungErzeugen, einmalLinkErzeugen } from './konto.js';
 import { wuenscheBlock } from './verlegung.js';
+import { terminMaterial, materialText, terminMaterialPruefen } from '../lib/material.js';
 
 const GRUND_VERGEBEN = 'Der Raum wurde für diese Zeit an eine andere Veranstaltung vergeben.';
 const ENTSCHEIDUNG = { offen: 'noch offen', zugestimmt: 'zugestimmt', abgelehnt: 'abgelehnt' };
@@ -28,14 +29,18 @@ const darfSeite = (p) => p.darf('termin.freigeben') || p.darf('registrierung.bew
 async function anfragenBlock(env, sitzung) {
   const p = sitzung.person;
   const anfragen = (await env.DB.prepare(
-    `SELECT t.*, r.bezeichnung AS raum_name, g.bezeichnung AS gebaeude_name, v.name AS verein_name,
+    `SELECT t.*, r.bezeichnung AS raum_name, r.gebaeude_id, g.bezeichnung AS gebaeude_name, v.name AS verein_name,
             b.vorname AS b_vorname, b.nachname AS b_nachname,
             (SELECT group_concat(COALESCE(NULLIF(k.firma, ''), k.name), ', ') FROM termin_catering tc JOIN kontakt k ON k.id = tc.kontakt_id WHERE tc.termin_id = t.id) AS catering
        FROM termin t JOIN raum r ON r.id = t.raum_id JOIN gebaeude g ON g.id = r.gebaeude_id
        LEFT JOIN verein v ON v.id = t.verein_id JOIN person b ON b.id = t.bucher_id
       WHERE t.status = 'geplant' AND t.datum >= ? ORDER BY t.datum, t.beginn`
   ).bind(jetzt().datum).all()).results;
-  for (const t of anfragen) t.konflikte = await konflikte(env, t);
+  for (const t of anfragen) {
+    t.konflikte = await konflikte(env, t);
+    t.material = materialText(await terminMaterial(env, t.id));
+    t.materialFehler = t.material ? await terminMaterialPruefen(env, t.id, t) : '';
+  }
 
   const karte = (t) => {
     const belegt = t.konflikte.some((k) => k.status === 'belegt');
@@ -54,19 +59,21 @@ async function anfragenBlock(env, sitzung) {
         <dt>Angefragt von</dt><dd>${t.b_vorname} ${t.b_nachname}${t.verein_name ? html` · ${t.verein_name}` : ''}</dd>
         <dt>Kontakt</dt><dd>${t.kontakt_name} · <a href="tel:${t.kontakt_telefon.replace(/[^\d+]/g, '')}">${t.kontakt_telefon}</a> · <a href="mailto:${t.kontakt_email}">${t.kontakt_email}</a></dd>
         ${t.beschreibung ? html`<dt>Beschreibung</dt><dd>${t.beschreibung}</dd>` : ''}
+        ${t.material ? html`<dt>Zusatzmaterial</dt><dd>${t.material} · <a href="/termin/${t.id}/material">ändern</a></dd>` : ''}
         ${t.catering ? html`<dt>Catering</dt><dd>${t.catering} <span class="leise">(Anfrage geht nach der Freigabe raus)</span></dd>` : ''}
         <dt>Eingegangen</dt><dd>${datumKurz(t.erstellt_am.slice(0, 10))}</dd>
       </dl>
       ${t.konflikte.length ? html`<div class="hinweis fehler"><strong>Kollision.</strong> Zur selben Zeit im selben Raum:
         <ul>${t.konflikte.map((k) => html`<li>${k.beginn}–${k.ende} Uhr: ${k.titel}${k.verein_name ? html` (${k.verein_name})` : ''} · ${k.status === 'belegt' ? 'bereits freigegeben' : 'ebenfalls angefragt'}</li>`)}</ul>
         ${belegt ? html`<p>Diese Anfrage kann nur noch abgelehnt werden.</p>` : html`<p>Wird diese Anfrage freigegeben, werden die anderen Anfragen automatisch mit dem Hinweis „${GRUND_VERGEBEN}“ abgelehnt.</p>`}</div>` : ''}
+      ${t.materialFehler ? html`<p class="hinweis fehler"><strong>Zusatzmaterial reicht nicht.</strong> ${t.materialFehler} Bitte <a href="/termin/${t.id}/material">das Material ändern</a> oder die Anfrage ablehnen.</p>` : ''}
       ${bmEntscheidet ? html`<p class="hinweis info">Die Bürgermeisterin entscheidet über diese Anfrage.</p>` : html`
       <form method="post" action="/freigaben/termin/${t.id}">
         <input type="hidden" name="csrf" value="${sitzung.csrf}">
         <div class="feld"><label for="grund-${t.id}">Begründung <span class="leise">(nur bei Ablehnung, wird der anfragenden Person mitgeteilt)</span></label>
           <textarea id="grund-${t.id}" name="grund" class="kurz" maxlength="1000"></textarea></div>
         <div class="zeile">
-          ${belegt ? '' : html`<button class="knopf gruen" type="submit" name="aktion" value="freigeben">Freigeben</button>`}
+          ${belegt || t.materialFehler ? '' : html`<button class="knopf gruen" type="submit" name="aktion" value="freigeben">Freigeben</button>`}
           <button class="knopf" type="submit" name="aktion" value="ablehnen">Ablehnen</button>
           ${t.konflikte.length && !t.an_bm_uebergeben && !p.darf('kollision.entscheiden') ? html`<button class="knopf" type="submit" name="aktion" value="uebergeben">An Bürgermeisterin übergeben</button>` : ''}
         </div>
@@ -162,6 +169,8 @@ export async function terminEntscheiden(request, env, sitzung, idText) {
   }
 
   if (aktion !== 'freigeben') return zurueck('fehler', 'Unbekannte Aktion.');
+  const materialFehler = await terminMaterialPruefen(env, t.id, t);
+  if (materialFehler) return zurueck('fehler', `„${t.titel}“ kann nicht freigegeben werden: ${materialFehler}`);
   try {
     await env.DB.prepare(`UPDATE termin SET status = 'belegt', freigabe_person_id = ?, freigabe_am = datetime('now'), geaendert_am = datetime('now') WHERE id = ? AND status = 'geplant'`)
       .bind(p.id, t.id).run();

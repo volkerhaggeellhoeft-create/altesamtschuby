@@ -13,22 +13,24 @@ import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz } from '../lib/zeit.js';
 import { konflikte, STATUS_TEXT } from '../lib/termine.js';
 import { sperrenFuer } from '../lib/sperren.js';
+import { materialAlle, materialFelder, auswahlLesen, auswahlPruefen, verfuegbarkeit, materialSpeichern } from '../lib/material.js';
 import { anRollen, mailSenden } from '../lib/mail.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VORLAUF_TAGE = 548; // höchstens etwa 18 Monate im Voraus
 
 async function auswahl(env) {
-  const [raeume, catering, vereine] = await Promise.all([
+  const [raeume, catering, vereine, material] = await Promise.all([
     env.DB.prepare(`SELECT r.id, r.bezeichnung, r.gebaeude_id, r.nutzung_von, r.nutzung_bis, g.bezeichnung AS gebaeude_name
       FROM raum r JOIN gebaeude g ON g.id = r.gebaeude_id WHERE r.aktiv = 1 AND g.aktiv = 1 ORDER BY g.bezeichnung, r.bezeichnung`).all(),
     env.DB.prepare(`SELECT * FROM kontakt WHERE art = 'catering' AND aktiv = 1 ORDER BY name`).all(),
     env.DB.prepare('SELECT id, name FROM verein WHERE aktiv = 1 ORDER BY name').all(),
+    materialAlle(env),
   ]);
-  return { raeume: raeume.results, catering: catering.results, vereine: vereine.results };
+  return { raeume: raeume.results, catering: catering.results, vereine: vereine.results, material };
 }
 
-function formular(sitzung, { raeume, catering, vereine }, w, fehler = '', ff = {}) {
+function formular(sitzung, { raeume, catering, vereine, material }, w, fehler = '', ff = {}) {
   const p = sitzung.person;
   const fehlerAttr = (k) => (ff[k] ? html`aria-invalid="true" aria-describedby="${k}-fehler"` : '');
   const fehlerText = (k) => (ff[k] ? html`<span class="fehlertext" id="${k}-fehler">${ff[k]}</span>` : '');
@@ -66,6 +68,7 @@ function formular(sitzung, { raeume, catering, vereine }, w, fehler = '', ff = {
         <label class="haken"><input type="checkbox" name="oeffentlich" value="1" ${w.oeffentlich ? html`checked` : ''}>
           <span><strong>Öffentlich anzeigen.</strong> Titel und Verein sind dann in der Raumübersicht für alle sichtbar. Ohne Haken steht dort nur „Gebucht“.</span></label>
       </fieldset>
+      ${materialFelder(material, w.material || [], ff.material)}
       <fieldset class="feld"><legend><h2>Catering <span class="leise">(freiwillig)</span></h2></legend>
         ${catering.length ? html`
           <p class="hilfe">Wählen Sie Anbieter aus, die nach der Freigabe eine Anfrage mit Ihren Kontaktdaten bekommen sollen. Die Absprache treffen Sie danach direkt mit dem Anbieter.</p>
@@ -101,6 +104,7 @@ export async function buchen(request, env, sitzung) {
     verein_id: s('verein_id'), oeffentlich: f.get('oeffentlich') === '1', catering: f.getAll('catering').map(String),
     kontakt_name: s('kontakt_name'), kontakt_telefon: s('kontakt_telefon'), kontakt_email: s('kontakt_email') };
   const daten = await auswahl(env);
+  w.material = auswahlLesen(f, daten.material);
   const ff = {};
   const raum = daten.raeume.find((r) => String(r.id) === w.raum_id);
   const heute = jetzt();
@@ -130,6 +134,10 @@ export async function buchen(request, env, sitzung) {
       const s = gesperrt[0];
       ff.beginn = `Der Raum ist in dieser Zeit gesperrt${s.oeffentlich && s.grund ? ` (${s.grund})` : ''}. Bitte wählen Sie eine andere Zeit oder einen anderen Raum.`;
     }
+    if (!ff.beginn && w.material.length) {
+      const fehler = auswahlPruefen(w.material, await verfuegbarkeit(env, { gebaeude_id: raum.gebaeude_id, datum: w.datum, beginn: w.beginn, ende: w.ende }));
+      if (fehler) ff.material = fehler;
+    }
   }
   if (Object.keys(ff).length) {
     return seite({ titel: 'Raum anfragen', person: sitzung.person, aktiv: 'buchen', umgebung: env.UMGEBUNG, status: 400,
@@ -145,6 +153,7 @@ export async function buchen(request, env, sitzung) {
   if (cateringIds.length) {
     await env.DB.batch(cateringIds.map((k) => env.DB.prepare('INSERT INTO termin_catering (termin_id, kontakt_id) VALUES (?, ?)').bind(neu.id, k)));
   }
+  if (w.material.length) await materialSpeichern(env, neu.id, w.material);
   await protokollieren(env, sitzung.person.id, 'termin', neu.id, 'angefragt', null, { ...w, catering: cateringIds });
   await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'anfrage_neu', termin: { ...w, id: neu.id, raum_name: raum.bezeichnung }, link: `${new URL(request.url).origin}/freigaben` });
 
@@ -163,6 +172,7 @@ export async function meineTermine(request, env, sitzung) {
   const liste = (await env.DB.prepare(
     `SELECT t.*, r.bezeichnung AS raum_name, g.bezeichnung AS gebaeude_name,
             (SELECT group_concat(COALESCE(NULLIF(k.firma, ''), k.name), ', ') FROM termin_catering tc JOIN kontakt k ON k.id = tc.kontakt_id WHERE tc.termin_id = t.id) AS catering,
+            (SELECT group_concat(tm.anzahl || ' × ' || m.bezeichnung, ', ') FROM termin_material tm JOIN material m ON m.id = tm.material_id WHERE tm.termin_id = t.id) AS material,
             (SELECT vl.datum || ', ' || vl.beginn || '–' || vl.ende || ' Uhr, ' || rv.bezeichnung FROM verlegung vl JOIN raum rv ON rv.id = vl.raum_id WHERE vl.termin_id = t.id AND vl.status = 'offen') AS wunsch
        FROM termin t JOIN raum r ON r.id = t.raum_id JOIN gebaeude g ON g.id = r.gebaeude_id
       WHERE t.bucher_id = ? AND t.datum >= ? ORDER BY t.datum, t.beginn`
@@ -171,7 +181,7 @@ export async function meineTermine(request, env, sitzung) {
   const vergangen = liste.filter((t) => t.datum < heute).reverse();
   const zeile = (t, absagbar) => html`
     <tr><td>${datumKurz(t.datum)}<br><span class="leise">${t.beginn}–${t.ende} Uhr</span></td>
-      <td><a href="/termin/${t.id}">${t.titel}</a>${t.serie_id ? html` <span class="marke-status">Serie</span>` : ''}${t.oeffentlich ? '' : html`<br><span class="leise">nicht öffentlich</span>`}${t.catering ? html`<br><span class="leise">Catering: ${t.catering}</span>` : ''}</td>
+      <td><a href="/termin/${t.id}">${t.titel}</a>${t.serie_id ? html` <span class="marke-status">Serie</span>` : ''}${t.oeffentlich ? '' : html`<br><span class="leise">nicht öffentlich</span>`}${t.catering ? html`<br><span class="leise">Catering: ${t.catering}</span>` : ''}${t.material ? html`<br><span class="leise">Material: ${t.material}</span>` : ''}</td>
       <td>${t.raum_name}<br><span class="leise">${t.gebaeude_name}</span></td>
       <td><span class="marke-status ${t.status}">${STATUS_TEXT[t.status]}</span>${t.ablehnungsgrund ? html`<br><span class="leise">Grund: ${t.ablehnungsgrund}</span>` : ''}
         ${t.wunsch && t.status === 'belegt' ? html`<br><span class="leise">Verlegung gewünscht auf ${datumKurz(t.wunsch.slice(0, 10))}${t.wunsch.slice(10)} (wartet auf Freigabe)</span>` : ''}</td>

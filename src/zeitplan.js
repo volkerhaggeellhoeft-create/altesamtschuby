@@ -16,7 +16,7 @@ const AUSWAHL = `SELECT t.*, r.bezeichnung AS raum_name, v.name AS verein_name
   FROM termin t JOIN raum r ON r.id = t.raum_id LEFT JOIN verein v ON v.id = t.verein_id`;
 
 export async function taeglich(env) {
-  const ergebnis = { offen: 0, erinnert: 0, newsletter: 0 };
+  const ergebnis = { offen: 0, erinnert: 0, material: 0, newsletter: 0 };
   const heute = jetzt().datum;
   const mitMail = mailKonfiguriert(env) && env.BASIS_URL;
   if (mailKonfiguriert(env) && !env.BASIS_URL) console.warn('BASIS_URL fehlt in wrangler.toml: zeitgesteuerte Mails werden nicht verschickt.');
@@ -42,7 +42,17 @@ export async function taeglich(env) {
       }
     }
 
-    // 3. Newsletter: neue öffentliche, freigegebene Veranstaltungen einmal am Tag gesammelt
+    // 3. Tagesliste Zusatzmaterial -> Gebäudemanager und Bürgermeisterin
+    if ((await einstellung(env, 'material_tagesliste', '1')) === '1') {
+      const posten = (await env.DB.prepare(
+        `SELECT t.id, t.titel, t.beginn, t.ende, t.kontakt_name, r.bezeichnung AS raum_name, tm.anzahl, m.bezeichnung AS material
+           FROM termin t JOIN raum r ON r.id = t.raum_id JOIN termin_material tm ON tm.termin_id = t.id JOIN material m ON m.id = tm.material_id
+          WHERE t.status = 'belegt' AND t.datum = ? ORDER BY t.beginn, r.bezeichnung, m.bezeichnung`
+      ).bind(heute).all()).results;
+      if (posten.length) { await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'material_heute', posten, datum: heute }); ergebnis.material = posten.length; }
+    }
+
+    // 4. Newsletter: neue öffentliche, freigegebene Veranstaltungen einmal am Tag gesammelt
     if ((await einstellung(env, 'newsletter_aktiv', '1')) === '1') {
       const neue = (await env.DB.prepare(`${AUSWAHL} WHERE t.status = 'belegt' AND t.oeffentlich = 1 AND t.newsletter_am IS NULL AND t.datum >= ? ORDER BY t.datum, t.beginn`)
         .bind(heute).all()).results;
