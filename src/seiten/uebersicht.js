@@ -8,7 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Öffentliche Raumübersicht (ohne Anmeldung): Tag, Woche, Liste. Dazu Termindetails und Kalenderdatei (.ics).
-import { html, seite } from '../lib/html.js';
+import { html, seite, hinweis } from '../lib/html.js';
 import { sperrEintraege } from '../lib/sperren.js';
 import { newsletterKasten } from './newsletter.js';
 import { appKasten } from './app.js';
@@ -206,6 +206,7 @@ export async function terminSeite(request, env, sitzung, idText, nichtGefunden) 
     <div class="karte schmal-breit">
       <p><a href="/?datum=${t.datum}">‹ Zurück zur Übersicht</a></p>
       <h1>${t.anzeige}</h1>
+      ${hinweis('ok', new URL(request.url).searchParams.get('ok'))}
       ${t.blass ? html`<p class="hinweis info">Dieser Termin ist geplant und noch nicht freigegeben.</p>` : ''}
       <dl class="angaben">
         <dt>Datum</dt><dd>${datumLang(t.datum)}</dd>
@@ -217,7 +218,10 @@ export async function terminSeite(request, env, sitzung, idText, nichtGefunden) 
           <dt>Angefragt von</dt><dd>${bucher.vorname} ${bucher.nachname}</dd>
           <dt>Kontakt</dt><dd>${t.kontakt_name} · ${t.kontakt_telefon} · ${t.kontakt_email}</dd>` : ''}
       </dl>
-      ${t.status === 'belegt' ? html`<a class="knopf" href="/termin/${t.id}/kalender.ics">In meinen Kalender übernehmen (.ics)</a>` : ''}
+      <div class="zeile">
+        ${t.status === 'belegt' ? html`<a class="knopf" href="/termin/${t.id}/kalender.ics">In meinen Kalender übernehmen (.ics)</a>` : ''}
+        ${t.status === 'belegt' && p?.darf('termin.verlegen') && t.datum >= jetzt().datum ? html`<a class="knopf" href="/termin/${t.id}/verlegen">Termin verlegen</a>` : ''}
+      </div>
     </div>` });
 }
 

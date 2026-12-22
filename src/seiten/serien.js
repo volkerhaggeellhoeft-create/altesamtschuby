@@ -304,7 +304,8 @@ export async function ansicht(request, env, sitzung, idText, meldung = '') {
           <td>${wochentagKurz(t.datum)} ${datumKurz(t.datum)}${feiertag(t.datum) ? html`<br><span class="leise">${feiertag(t.datum)}</span>` : ''}</td>
           <td><span class="marke-status ${t.status}">${t.status === 'belegt' ? (t.datum < heute ? 'stattgefunden' : 'findet statt') : 'abgesagt'}</span></td>
           <td>${t.status === 'belegt' && t.datum >= heute ? html`<form method="post" action="/serien/${s.id}/termin/${t.id}/absagen">${csrf}
-            <button class="knopf klein" type="submit" aria-label="Termin am ${datumKurz(t.datum)} absagen">Diesen Tag absagen</button></form>` : ''}</td>
+            <button class="knopf klein" type="submit" aria-label="Termin am ${datumKurz(t.datum)} absagen">Diesen Tag absagen</button></form>
+            <a class="knopf klein" href="/termin/${t.id}/verlegen" aria-label="Termin am ${datumKurz(t.datum)} verlegen">Verlegen</a>` : ''}</td>
         </tr>`)}</tbody></table></div>
     </div>
 

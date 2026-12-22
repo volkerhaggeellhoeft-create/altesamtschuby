@@ -90,3 +90,11 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Beim Buchen, bei Serien (Vorschau) und bei Freigaben ist ein gesperrter Zeitraum nicht wählbar; ein Datenbank-Trigger („GESPERRT“) sichert das zusätzlich ab.
 - Übersicht: rot gestreifte Einträge „Gesperrt“ (mit Grund nur, wenn öffentlich), Legende ergänzt. Sperren lassen sich aufheben; abgesagte Termine bleiben abgesagt.
 - Lokal getestet: Pflichtfelder, Rückfrage, Absage/Ablehnung mit Mails, Raum ohne Sperre unberührt, Buchung im Sperrzeitraum abgewiesen, Serienvorschau markiert Sperre, Trigger, Aufheben, Teilsperre ohne Betroffene, Bucher erhält 403.
+
+## Schritt 3 Teil C: Termine verlegen
+
+- Migration `0008_verlegung.sql` (Tabelle `verlegung`, Spalte `termin.ics_sequenz`).
+- Gebäudemanager und Bürgermeisterin verlegen freigegebene Termine direkt (Knopf „Termin verlegen“ auf der Terminseite, „Verlegen“ je Tag in der Serienansicht): anderer Tag, andere Uhrzeit oder anderer Raum. Vergebene oder gesperrte Zeiten sind nicht möglich, nichts wird verdrängt.
+- Bucher stellen unter „Meine Termine“ einen Verlegungswunsch (mit Nachricht). Der alte Termin bleibt gültig, bis Gebäudemanager oder Bürgermeisterin den Wunsch unter „Freigaben“ freigeben oder mit Begründung ablehnen. Wünsche lassen sich zurückziehen.
+- Mails: Bucher mit neuer Zeit und Kalenderdatei (gleiche UID, höhere SEQUENCE, aktualisiert den Kalendereintrag), bereits angefragte Caterer, Gemeinde bei neuem Wunsch, Bucher bei Ablehnung. Kein Newsletter für verlegte Termine; die Erinnerung wird für den neuen Tag neu verschickt (außer bei Serien).
+- Lokal getestet: Wunsch auf vergebene Zeit abgewiesen, Wunsch freigegeben (Mails, SEQUENCE 1), Ablehnung ohne/mit Begründung, direkte Verlegung in anderen Raum, Kollisionshinweis für offene Anfrage, Rechte (403 bzw. Umleitung bei fremdem Termin).

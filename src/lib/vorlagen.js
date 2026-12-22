@@ -137,6 +137,45 @@ export async function vorlage(env, n) {
         nach: ['Wird ein Tag nicht gebraucht, sagen Sie ihn bitte unter „Meine Termine“ ab. Dann ist der Raum für andere frei.'],
         ics: termine.length ? icsMehrere(termine.map((t) => ({ t, g, titel: t.titel, host: hostVon(env), beschreibung: sr.verein_name || '' }))) : undefined };
     }
+    case 'termin_verlegt':
+    case 'catering_verlegt': {
+      const { t, g } = await terminDaten(env, n.termin);
+      const a = n.alt;
+      const vorher = ['Bisher', `${datumLang(a.datum)}, ${a.beginn} bis ${a.ende} Uhr, ${a.raum_name}`];
+      if (n.art === 'catering_verlegt') {
+        const k = n.kontakt;
+        const kachel = terminKachel(t, g, { mitKontakt: true, mitOeffentlich: false });
+        return { betreff: `Verlegt: ${t.titel}, jetzt am ${datumLang(t.datum)}`, titel: 'Veranstaltung verlegt',
+          absaetze: [`Guten Tag ${k.name || k.firma},`, 'die Veranstaltung, für die Sie eine Catering-Anfrage erhalten haben, findet zu einer anderen Zeit statt. Bitte stimmen Sie sich bei Bedarf direkt mit der anfragenden Person ab.'],
+          kachel: { ...kachel, zeilen: [...kachel.zeilen, vorher] }, antwortAn: t.kontakt_email,
+          nach: ['Sie können direkt auf diese Mail antworten. Die Antwort geht an die anfragende Person.'], ics: terminIcs(env, t, g) };
+      }
+      const kachel = terminKachel(t, g, { mitOeffentlich: false });
+      return { betreff: `Verlegt: ${t.titel}, jetzt am ${datumLang(t.datum)}`, titel: n.wunsch ? 'Ihre Verlegung ist freigegeben' : 'Ihr Termin wurde verlegt',
+        absaetze: [`Guten Tag ${name(n.person)},`, n.wunsch
+          ? 'die Gemeinde hat Ihren Verlegungswunsch freigegeben. Ihr Termin findet jetzt zu dieser Zeit statt.'
+          : 'die Gemeinde hat Ihren Termin verlegt. Er findet jetzt zu dieser Zeit statt.'],
+        kachel: { ...kachel, zeilen: [...kachel.zeilen, vorher] },
+        knopf: { text: 'Meine Termine', url: `${basis(env)}/meine-termine` },
+        nach: ['Die Kalenderdatei im Anhang aktualisiert den Eintrag in Ihrem Kalender.'], ics: terminIcs(env, t, g) };
+    }
+    case 'verlegung_neu':
+    case 'verlegung_abgelehnt': {
+      const { t, g } = await terminDaten(env, n.termin);
+      const z = n.ziel;
+      const kachel = terminKachel(t, g, { mitOeffentlich: false });
+      const gewuenscht = ['Gewünscht', `${datumLang(z.datum)}, ${z.beginn} bis ${z.ende} Uhr, ${z.raum_name}`];
+      if (n.art === 'verlegung_neu') {
+        return { betreff: `Verlegungswunsch: ${t.titel}`, titel: 'Neuer Verlegungswunsch',
+          absaetze: [`Guten Tag ${name(n.person)},`, `${t.kontakt_name} möchte diesen freigegebenen Termin verlegen. Bis zur Entscheidung bleibt der bisherige Termin gültig.`],
+          kachel: { ...kachel, zeilen: [...kachel.zeilen, gewuenscht, ...(z.nachricht ? [['Nachricht', z.nachricht]] : [])] },
+          knopf: { text: 'Zur Freigabeseite', url: `${basis(env)}/freigaben` } };
+      }
+      return { betreff: `Verlegung abgelehnt: ${t.titel}`, titel: 'Ihr Verlegungswunsch wurde abgelehnt',
+        absaetze: [`Guten Tag ${name(n.person)},`, 'leider kann Ihr Termin nicht verlegt werden. Ihr bisheriger Termin bleibt bestehen.'],
+        kachel: { ...kachel, zeilen: [...kachel.zeilen, gewuenscht, ['Begründung', n.grund]] },
+        knopf: { text: 'Meine Termine', url: `${basis(env)}/meine-termine` } };
+    }
     case 'termin_gesperrt': {
       const { t, g } = await terminDaten(env, n.termin);
       return { betreff: `Abgesagt: ${t.titel} am ${datumLang(t.datum)}`, titel: 'Ihr Termin muss leider ausfallen',

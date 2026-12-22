@@ -16,6 +16,7 @@ import { jetzt, datumLang, datumKurz } from '../lib/zeit.js';
 import { konflikte, terminLaden } from '../lib/termine.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
 import { kennungErzeugen, einmalLinkErzeugen } from './konto.js';
+import { wuenscheBlock } from './verlegung.js';
 
 const GRUND_VERGEBEN = 'Der Raum wurde für diese Zeit an eine andere Veranstaltung vergeben.';
 const ENTSCHEIDUNG = { offen: 'noch offen', zugestimmt: 'zugestimmt', abgelehnt: 'abgelehnt' };
@@ -124,6 +125,7 @@ export async function freigabenSeite(request, env, sitzung, meldung = '', status
     <h1>Freigaben</h1>
     ${hinweis('ok', url.searchParams.get('ok'))}${hinweis('fehler', url.searchParams.get('fehler'))}${meldung}
     ${p.darf('termin.freigeben') ? await anfragenBlock(env, sitzung) : ''}
+    ${p.darf('termin.freigeben') ? await wuenscheBlock(env, sitzung) : ''}
     ${p.darf('registrierung.bewerten') ? await registrierungenBlock(env, sitzung) : ''}` });
 }
 

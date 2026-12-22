@@ -162,7 +162,8 @@ export async function meineTermine(request, env, sitzung) {
   const heute = jetzt().datum;
   const liste = (await env.DB.prepare(
     `SELECT t.*, r.bezeichnung AS raum_name, g.bezeichnung AS gebaeude_name,
-            (SELECT group_concat(COALESCE(NULLIF(k.firma, ''), k.name), ', ') FROM termin_catering tc JOIN kontakt k ON k.id = tc.kontakt_id WHERE tc.termin_id = t.id) AS catering
+            (SELECT group_concat(COALESCE(NULLIF(k.firma, ''), k.name), ', ') FROM termin_catering tc JOIN kontakt k ON k.id = tc.kontakt_id WHERE tc.termin_id = t.id) AS catering,
+            (SELECT vl.datum || ', ' || vl.beginn || '–' || vl.ende || ' Uhr, ' || rv.bezeichnung FROM verlegung vl JOIN raum rv ON rv.id = vl.raum_id WHERE vl.termin_id = t.id AND vl.status = 'offen') AS wunsch
        FROM termin t JOIN raum r ON r.id = t.raum_id JOIN gebaeude g ON g.id = r.gebaeude_id
       WHERE t.bucher_id = ? AND t.datum >= ? ORDER BY t.datum, t.beginn`
   ).bind(sitzung.person.id, plusTage(heute, -90)).all()).results;
@@ -172,10 +173,14 @@ export async function meineTermine(request, env, sitzung) {
     <tr><td>${datumKurz(t.datum)}<br><span class="leise">${t.beginn}–${t.ende} Uhr</span></td>
       <td><a href="/termin/${t.id}">${t.titel}</a>${t.serie_id ? html` <span class="marke-status">Serie</span>` : ''}${t.oeffentlich ? '' : html`<br><span class="leise">nicht öffentlich</span>`}${t.catering ? html`<br><span class="leise">Catering: ${t.catering}</span>` : ''}</td>
       <td>${t.raum_name}<br><span class="leise">${t.gebaeude_name}</span></td>
-      <td><span class="marke-status ${t.status}">${STATUS_TEXT[t.status]}</span>${t.ablehnungsgrund ? html`<br><span class="leise">Grund: ${t.ablehnungsgrund}</span>` : ''}</td>
+      <td><span class="marke-status ${t.status}">${STATUS_TEXT[t.status]}</span>${t.ablehnungsgrund ? html`<br><span class="leise">Grund: ${t.ablehnungsgrund}</span>` : ''}
+        ${t.wunsch && t.status === 'belegt' ? html`<br><span class="leise">Verlegung gewünscht auf ${datumKurz(t.wunsch.slice(0, 10))}${t.wunsch.slice(10)} (wartet auf Freigabe)</span>` : ''}</td>
       <td>${absagbar && (t.status === 'geplant' || t.status === 'belegt') ? html`
         <form method="post" action="/meine-termine/${t.id}/absagen"><input type="hidden" name="csrf" value="${sitzung.csrf}">
-          <button class="knopf klein" type="submit" aria-label="Termin ${t.titel} am ${datumKurz(t.datum)} absagen">${t.status === 'geplant' ? 'Anfrage zurückziehen' : 'Absagen'}</button></form>` : ''}</td></tr>`;
+          <button class="knopf klein" type="submit" aria-label="Termin ${t.titel} am ${datumKurz(t.datum)} absagen">${t.status === 'geplant' ? 'Anfrage zurückziehen' : 'Absagen'}</button></form>
+        ${t.status === 'belegt' ? (t.wunsch ? html`<form method="post" action="/meine-termine/${t.id}/verlegen/zurueckziehen"><input type="hidden" name="csrf" value="${sitzung.csrf}">
+          <button class="knopf klein" type="submit" aria-label="Verlegungswunsch für ${t.titel} zurückziehen">Wunsch zurückziehen</button></form>`
+          : html`<a class="knopf klein" href="/meine-termine/${t.id}/verlegen" aria-label="Verlegung für ${t.titel} am ${datumKurz(t.datum)} wünschen">Verlegen</a>`) : ''}` : ''}</td></tr>`;
   const tabelle = (rows, absagbar) => html`<div class="tabelle-rahmen handy-karten"><table>
     <thead><tr><th scope="col">Datum</th><th scope="col">Veranstaltung</th><th scope="col">Raum</th><th scope="col">Status</th><th scope="col"><span class="nur-vorlesen">Aktion</span></th></tr></thead>
     <tbody>${rows.map((t) => zeile(t, absagbar))}</tbody></table></div>`;
