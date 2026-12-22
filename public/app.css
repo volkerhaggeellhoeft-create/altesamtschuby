@@ -19,8 +19,10 @@
   --grund: #F6F7F2;
   --karte: #FFFFFF;
   --linie: #C9CEC4;
-  --gruen: #1B6B2A;
-  --gruen-text: #1B5E26;
+  --gruen: #4C7358;
+  --gruen-text: #35593F;
+  --gruen-dunkel: #3B5E46;
+  --gruen-zart: #EDF2EC;
   --gelb: #FFCC00;
   --blau: #1238A8;
   --rot: #B3261E;
@@ -31,7 +33,7 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
   font-family: "Atkinson Hyperlegible", system-ui, sans-serif; font-size: 18px; line-height: 1.5; }
 h1, h2, h3 { font-family: "Fira Sans Condensed", system-ui, sans-serif; line-height: 1.15; margin: 0 0 12px; }
 h1 { font-size: 40px; } h2 { font-size: 28px; } h3 { font-size: 22px; }
-a { color: var(--gruen-text); } a:hover { color: #0F3D17; }
+a { color: var(--gruen-text); } a:hover { color: #22402B; }
 :focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
 .sprung { position: absolute; left: 16px; top: -60px; background: var(--karte); padding: 8px 12px; }
 .sprung:focus { top: 8px; }
@@ -57,7 +59,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 
 .knopf { min-height: 48px; padding: 0 22px; border-radius: 24px; border: 2px solid var(--tinte); background: var(--karte);
   color: var(--tinte); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
 .knopf.haupt { background: var(--gruen); border-color: var(--gruen); color: #fff; }
-.knopf.haupt:hover, .knopf.gruen:hover { background: #14521F; border-color: #14521F; }
+.knopf.haupt:hover, .knopf.gruen:hover { background: var(--gruen-dunkel); border-color: var(--gruen-dunkel); }
 .knopf.gruen { background: var(--gruen); border-color: var(--gruen); color: #fff; }
 .knopf.klein { min-height: 40px; padding: 0 14px; font-size: 16px; }
 
@@ -73,7 +75,7 @@ textarea { min-height: 110px; resize: vertical; }
 @media (max-width: 720px) { .raster { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 32px; } }
 
 .hinweis { border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; border: 2px solid; }
-.hinweis.ok { border-color: var(--gruen); background: #EAF4EC; }
+.hinweis.ok { border-color: var(--gruen); background: var(--gruen-zart); }
 .hinweis.fehler { border-color: var(--rot); background: #FCEDEC; }
 .hinweis.info { border-color: var(--blau); background: #EEF2FB; }
 
@@ -83,7 +85,7 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #E3E6DF;
 th { font-size: 15px; color: var(--leise); }
 tr.inaktiv td { color: #6B7178; }
 .marke-status { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 14px; font-weight: 700; background: #EEF0EB; }
-.marke-status.aktiv { background: #E6F0E8; color: var(--gruen-text); }
+.marke-status.aktiv { background: var(--gruen-zart); color: var(--gruen-text); }
 .marke-status.inaktiv { background: #EEE; color: #555; }
 
 .regeln { list-style: none; padding: 0; margin: 0 0 12px; }
@@ -99,7 +101,7 @@ tr.inaktiv td { color: #6B7178; }
 .fuss { background: var(--tinte); color: #fff; }
 .fuss-innen { max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 16px; }
 .fuss a { color: #fff; }
-.testband { background: var(--gruen); color: #fff; text-align: center; font-weight: 700; padding: 4px; font-size: 15px; }
+.testband { background: var(--gruen-zart); color: var(--gruen-text); text-align: center; font-weight: 700; padding: 4px; font-size: 15px; }
 .zeile.oben { align-items: flex-start; }
 .breit { flex: 1 1 420px; }
 .seitlich { flex: 1 1 320px; }
@@ -109,7 +111,7 @@ fieldset.feld { border: 0; padding: 0; margin: 0 0 16px; }
 
 /* ---------- Navigation ---------- */
 .navi a.anmelden-knopf { background: var(--gruen); color: #fff; border-radius: 22px; padding: 10px 20px; font-weight: 700; }
-.navi a.anmelden-knopf:hover { background: #14521F; }
+.navi a.anmelden-knopf:hover { background: var(--gruen-dunkel); }
 .klein-text { display: block; font-size: 15px; }
 .knopf.gross { min-height: 52px; padding: 0 26px; border-radius: 26px; }
 .knopf:disabled { opacity: .5; cursor: not-allowed; }
@@ -135,15 +137,15 @@ legend h2 { margin-bottom: 8px; }
 @media (max-width: 720px) { .buehne { padding: 24px; } .buehne-text h1 { font-size: 40px; } }
 .etikett { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 20px;
   background: #F1F3EE; font-size: 15px; font-weight: 700; color: var(--gruen-text); }
-.punkt-gruen { width: 8px; height: 8px; border-radius: 4px; background: #2E9E44; }
+.punkt-gruen { width: 8px; height: 8px; border-radius: 4px; background: var(--gruen); }
 .naechstes { flex: 2 1 320px; background: var(--grund); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
 .naechstes h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--leise); margin: 0; font-family: inherit; }
 .naechstes-eintrag { display: flex; gap: 16px; align-items: center; padding: 12px; border-radius: 14px; background: var(--karte); text-decoration: none; color: var(--tinte); }
 .naechstes-eintrag.geplant { border: 2px dashed #8A938A; }
-.kalenderblatt { flex: none; width: 56px; height: 56px; border-radius: 12px; background: #E8ECF8; color: var(--blau);
+.kalenderblatt { flex: none; width: 56px; height: 56px; border-radius: 12px; background: #E6EDE4; color: var(--gruen-text);
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .kalenderblatt strong { font-size: 20px; } .kalenderblatt span { font-size: 13px; }
-.kalenderblatt.erstes { background: var(--blau); color: #fff; }
+.kalenderblatt.erstes { background: var(--gruen); color: #fff; }
 
 /* ---------- Steuerung ---------- */
 .steuerung { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
@@ -167,7 +169,7 @@ legend h2 { margin-bottom: 8px; }
 .block { margin: 0 2px; padding: 6px 8px; border-radius: 8px; font-size: 15px; line-height: 1.3; text-decoration: none; color: var(--tinte); overflow: hidden; min-width: 0; }
 .block strong { display: block; overflow: hidden; text-overflow: ellipsis; }
 .block-zeit, .block-verein { display: block; font-size: 13px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.block.belegt { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.block.belegt { background: #EDF2EC; border-left: 5px solid #8FAE97; }
 .block.geplant { background: #F7F8F5; border: 2px dashed #8A938A; color: var(--leise); }
 .block.verdeckt { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
 .frei { align-self: center; color: var(--leise); font-size: 15px; padding-left: 8px; }
@@ -181,7 +183,7 @@ legend h2 { margin-bottom: 8px; }
 .woche-tag h3 a { color: var(--tinte); }
 .eintraege { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
 .eintrag a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--tinte); font-size: 16px; }
-.eintrag.belegt a { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.eintrag.belegt a { background: #EDF2EC; border-left: 5px solid #8FAE97; }
 .eintrag.geplant a { background: #F7F8F5; border: 2px dashed #8A938A; }
 .eintrag.verdeckt a { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
 .eintrag-zeit { font-size: 14px; color: var(--leise); }
@@ -190,7 +192,7 @@ legend h2 { margin-bottom: 8px; }
 .legende { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; color: var(--leise); }
 .legende li { display: flex; align-items: center; gap: 8px; }
 .farbe { width: 22px; height: 16px; border-radius: 4px; display: inline-block; }
-.farbe.belegt { background: #E8ECF8; border-left: 5px solid var(--blau); }
+.farbe.belegt { background: #EDF2EC; border-left: 5px solid #8FAE97; }
 .farbe.geplant { background: #F7F8F5; border: 2px dashed #8A938A; }
 .farbe.verdeckt { background: repeating-linear-gradient(135deg, #E4E6E8 0 4px, #C9CDD2 4px 8px); }
 
@@ -208,7 +210,7 @@ legend h2 { margin-bottom: 8px; }
 .anfrage .hinweis ul { margin: 6px 0; }
 .zahl { display: inline-block; min-width: 32px; padding: 0 10px; border-radius: 16px; background: var(--gruen); color: #fff; font-size: 18px; text-align: center; vertical-align: middle; }
 .marke-status.geplant { background: #EEF0EB; color: var(--tinte); border: 1px dashed #6B7178; }
-.marke-status.belegt { background: #E6F0E8; color: var(--gruen-text); }
+.marke-status.belegt { background: var(--gruen-zart); color: var(--gruen-text); }
 .marke-status.abgelehnt { background: #FCEDEC; color: var(--rot); }
 .marke-status.abgesagt { background: #EEE; color: #555; }
 .marke-status.uebergeben { background: #EEF2FB; color: var(--blau); }
@@ -240,14 +242,13 @@ legend h2 { margin-bottom: 8px; }
 .raumliste { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
 
 @media (max-width: 720px) {
-  :root { --gruen: #4C7358; --gruen-text: #35593F; --gruen-zart: #EDF2EC; --grund: #F6F7F5; --linie-zart: #E4E7E1; --schatten: 0 1px 2px rgba(20,30,20,.05), 0 6px 20px rgba(20,30,20,.06); }
+  :root { --grund: #F6F7F5; --linie-zart: #E4E7E1; --schatten: 0 1px 2px rgba(20,30,20,.05), 0 6px 20px rgba(20,30,20,.06); }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   h1 { font-size: 30px; } h2 { font-size: 24px; } h3 { font-size: 20px; }
   main { padding: 20px 16px 32px; }
   .karte { padding: 20px 18px; border-radius: 22px; box-shadow: var(--schatten); margin-bottom: 18px; }
   .zeile.zwischen { margin-bottom: 14px; }
-  .testband { font-size: 13px; padding: 2px; background: var(--gruen-zart); color: var(--gruen-text); }
-  .knopf.haupt:hover, .knopf.gruen:hover, .navi a.anmelden-knopf:hover { background: #3B5E46; border-color: #3B5E46; }
+  .testband { font-size: 13px; padding: 2px; }
 
   /* Kopf: schlank und weiß */
   .kopf { border-bottom: 1px solid var(--linie-zart); position: sticky; top: 0; z-index: 5; }
