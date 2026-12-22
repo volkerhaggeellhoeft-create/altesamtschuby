@@ -9,6 +9,7 @@
  */
 // Öffentliche Raumübersicht (ohne Anmeldung): Tag, Woche, Liste. Dazu Termindetails und Kalenderdatei (.ics).
 import { html, seite } from '../lib/html.js';
+import { sperrEintraege } from '../lib/sperren.js';
 import { newsletterKasten } from './newsletter.js';
 import { appKasten } from './app.js';
 import { jetzt, istDatum, plusTage, wochenbeginn, datumLang, datumKurz, wochentagKurz, monatKurz, minuten } from '../lib/zeit.js';
@@ -33,7 +34,12 @@ function link(params, aenderung) {
 
 const serienSymbol = (t) => (t.serie_id ? html` <span class="serie-symbol" aria-hidden="true" title="Serientermin">↻</span><span class="nur-vorlesen"> (Serientermin)</span>` : '');
 const statusVorlesen = (t) => html`${serienSymbol(t)}${t.verdeckt ? '' : t.blass ? html`<span class="nur-vorlesen"> (geplant, noch nicht freigegeben)</span>` : ''}`;
-const klasse = (t) => (t.verdeckt ? 'verdeckt' : t.blass ? 'geplant' : 'belegt');
+const klasse = (t) => (t.gesperrt ? 'gesperrt' : t.verdeckt ? 'verdeckt' : t.blass ? 'geplant' : 'belegt');
+const zeitText = (t) => (t.ganztags ? 'ganztägig' : `${t.beginn}–${t.ende}`);
+// Termine verlinken auf ihre Seite; Sperren nur für die Gemeinde (Bürger sehen nur „Gesperrt“)
+const ziel = (t) => (t.gesperrt ? t.link : `/termin/${t.id}`);
+const verweis = (t, klassen, inhalt) => (ziel(t)
+  ? html`<a class="${klassen}" href="${ziel(t)}">${inhalt}</a>` : html`<span class="${klassen}">${inhalt}</span>`);
 
 function blockTag(t) {
   const von = Math.max(minuten(t.beginn), RASTER_VON);
@@ -41,9 +47,9 @@ function blockTag(t) {
   if (bis <= von) return '';
   const start = Math.floor((von - RASTER_VON) / 15) + 1;
   const breite = Math.max(1, Math.ceil((bis - RASTER_VON) / 15) + 1 - start);
-  return html`<a class="block ${klasse(t)} gs-${start} gw-${breite}" href="/termin/${t.id}">
-    <span class="block-zeit">${t.beginn}–${t.ende}</span> <strong>${t.anzeige}</strong>${statusVorlesen(t)}
-    ${t.verein_anzeige ? html`<span class="block-verein">${t.verein_anzeige}</span>` : ''}</a>`;
+  return verweis(t, `block ${klasse(t)} gs-${start} gw-${breite}`, html`
+    <span class="block-zeit">${zeitText(t)}</span> <strong>${t.anzeige}</strong>${statusVorlesen(t)}
+    ${t.verein_anzeige ? html`<span class="block-verein">${t.verein_anzeige}</span>` : ''}`);
 }
 
 function tagAnsicht(raeume, termine, datum) {
@@ -75,10 +81,10 @@ function datumsleiste(montag, gewaehlt, heute, belegteTage, params) {
 }
 
 function eintrag(t, mitDatum = false) {
-  return html`<li class="eintrag ${klasse(t)}"><a href="/termin/${t.id}">
-    <span class="eintrag-zeit">${mitDatum ? `${datumKurz(t.datum)}, ` : ''}${t.beginn}–${t.ende} Uhr</span>
+  return html`<li class="eintrag ${klasse(t)}">${verweis(t, 'eintrag-innen', html`
+    <span class="eintrag-zeit">${mitDatum ? `${datumKurz(t.datum)}, ` : ''}${zeitText(t)}${t.ganztags ? '' : ' Uhr'}</span>
     <strong>${t.anzeige}</strong>${statusVorlesen(t)}
-    <span class="leise">${t.raum_name}${t.verein_anzeige ? ` · ${t.verein_anzeige}` : ''}${t.blass ? ' · geplant' : ''}</span></a></li>`;
+    <span class="leise">${t.raum_name}${t.verein_anzeige ? ` · ${t.verein_anzeige}` : ''}${t.blass ? ' · geplant' : ''}</span>`)}</li>`;
 }
 
 function wochenAnsicht(termine, montag, params) {
@@ -103,7 +109,8 @@ function legende() {
   return html`<ul class="legende" aria-label="Legende">
     <li><span class="farbe belegt" aria-hidden="true"></span>Freigegebene Veranstaltung</li>
     <li><span class="farbe geplant" aria-hidden="true"></span>Geplant, noch nicht freigegeben</li>
-    <li><span class="farbe verdeckt" aria-hidden="true"></span>Gebucht (nicht öffentlich)</li></ul>`;
+    <li><span class="farbe verdeckt" aria-hidden="true"></span>Gebucht (nicht öffentlich)</li>
+    <li><span class="farbe gesperrt" aria-hidden="true"></span>Raum gesperrt</li></ul>`;
 }
 
 export async function startseite(request, env, sitzung) {
@@ -122,7 +129,8 @@ export async function startseite(request, env, sitzung) {
   let von = datum, bis = datum, schritt = 1, ueberschrift = datumLang(datum);
   if (ansicht === 'woche') { von = wochenbeginn(datum); bis = plusTage(von, 6); schritt = 7; ueberschrift = `${datumKurz(von)} bis ${datumKurz(bis)}`; }
   if (ansicht === 'liste') { bis = plusTage(datum, 59); schritt = 60; ueberschrift = `ab ${datumLang(datum)}`; }
-  const termine = await termineZeitraum(env, person, { von, bis, gebaeudeId: gid });
+  const termine = [...await termineZeitraum(env, person, { von, bis, gebaeudeId: gid }), ...await sperrEintraege(env, person, { von, bis, gebaeudeId: gid })]
+    .sort((a, b) => (a.datum + a.beginn).localeCompare(b.datum + b.beginn));
 
   // Datumsleiste am Handy: die Woche des gewählten Tages, Punkt = an diesem Tag findet etwas statt
   const montag = wochenbeginn(datum);

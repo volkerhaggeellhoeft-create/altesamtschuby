@@ -165,6 +165,7 @@ export async function terminEntscheiden(request, env, sitzung, idText) {
       .bind(p.id, t.id).run();
   } catch (e) {
     if (/UEBERSCHNEIDUNG/.test(String(e?.message || e))) return zurueck('fehler', `„${t.titel}“ kann nicht freigegeben werden: Der Raum ist zu dieser Zeit schon vergeben.`);
+    if (/GESPERRT/.test(String(e?.message || e))) return zurueck('fehler', `„${t.titel}“ kann nicht freigegeben werden: Der Raum ist in dieser Zeit gesperrt.`);
     throw e;
   }
   await protokollieren(env, p.id, 'termin', t.id, 'freigegeben');

@@ -12,6 +12,7 @@ import { html, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz } from '../lib/zeit.js';
 import { konflikte, STATUS_TEXT } from '../lib/termine.js';
+import { sperrenFuer } from '../lib/sperren.js';
 import { anRollen, mailSenden } from '../lib/mail.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -124,6 +125,11 @@ export async function buchen(request, env, sitzung) {
   if (!Object.keys(ff).length) {
     andere = await konflikte(env, { raum_id: raum.id, datum: w.datum, beginn: w.beginn, ende: w.ende });
     if (andere.some((t) => t.status === 'belegt')) ff.beginn = 'Der Raum ist zu dieser Zeit schon vergeben. Bitte wählen Sie eine andere Zeit oder einen anderen Raum.';
+    const gesperrt = await sperrenFuer(env, { raum_id: raum.id, datum: w.datum, beginn: w.beginn, ende: w.ende });
+    if (gesperrt.length) {
+      const s = gesperrt[0];
+      ff.beginn = `Der Raum ist in dieser Zeit gesperrt${s.oeffentlich && s.grund ? ` (${s.grund})` : ''}. Bitte wählen Sie eine andere Zeit oder einen anderen Raum.`;
+    }
   }
   if (Object.keys(ff).length) {
     return seite({ titel: 'Raum anfragen', person: sitzung.person, aktiv: 'buchen', umgebung: env.UMGEBUNG, status: 400,

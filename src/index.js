@@ -19,6 +19,7 @@ import * as freigabe from './seiten/freigabe.js';
 import * as uebersicht from './seiten/uebersicht.js';
 import * as newsletter from './seiten/newsletter.js';
 import * as serien from './seiten/serien.js';
+import * as sperren from './seiten/sperren.js';
 import { appSeite } from './seiten/app.js';
 import { zeitgesteuert } from './zeitplan.js';
 
@@ -89,6 +90,17 @@ async function bearbeite(request, env) {
     if (sm && m === 'POST' && sm[2] === 'aendern') return serien.aendern(request, env, sitzung, sm[1]);
     if (sm && m === 'POST' && sm[2] === 'absagen') return serien.serieAbsagen(request, env, sitzung, sm[1]);
     if (sm && m === 'POST' && sm[3]) return serien.tagAbsagen(request, env, sitzung, sm[1], sm[3]);
+    return nichtGefunden(env, sitzung);
+  }
+
+  // Raumsperren – Gebäudemanager und Bürgermeisterin
+  if (pfad === '/sperren' || pfad.startsWith('/sperren/')) {
+    if (!sitzung) return weiter('/anmelden');
+    if (pfad === '/sperren') return sperren.liste(request, env, sitzung);
+    if (pfad === '/sperren/neu') return m === 'POST' ? sperren.neuAbsenden(request, env, sitzung) : sperren.neuSeite(request, env, sitzung);
+    const sp = pfad.match(/^\/sperren\/(\d+)(\/aufheben)?$/);
+    if (sp && m === 'GET' && !sp[2]) return sperren.ansicht(request, env, sitzung, sp[1]);
+    if (sp && m === 'POST' && sp[2]) return sperren.aufheben(request, env, sitzung, sp[1]);
     return nichtGefunden(env, sitzung);
   }
 

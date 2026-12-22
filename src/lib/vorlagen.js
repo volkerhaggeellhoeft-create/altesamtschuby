@@ -137,6 +137,15 @@ export async function vorlage(env, n) {
         nach: ['Wird ein Tag nicht gebraucht, sagen Sie ihn bitte unter „Meine Termine“ ab. Dann ist der Raum für andere frei.'],
         ics: termine.length ? icsMehrere(termine.map((t) => ({ t, g, titel: t.titel, host: hostVon(env), beschreibung: sr.verein_name || '' }))) : undefined };
     }
+    case 'termin_gesperrt': {
+      const { t, g } = await terminDaten(env, n.termin);
+      return { betreff: `Abgesagt: ${t.titel} am ${datumLang(t.datum)}`, titel: 'Ihr Termin muss leider ausfallen',
+        absaetze: [`Guten Tag ${name(n.person)},`, `die Gemeinde musste den Raum für diese Zeit sperren. Ihr Termin ist deshalb abgesagt.${n.grund ? ` ${n.grund}` : ''}`],
+        kachel: terminKachel(t, g, { mitOeffentlich: false }),
+        knopf: { text: 'Andere Zeit anfragen', url: `${basis(env)}/buchen` },
+        nach: ['Wir bitten um Verständnis. Bei Fragen wenden Sie sich bitte an das Gebäudemanagement.'],
+        ics: terminIcs(env, t, g, true) };
+    }
     case 'serientermin_abgesagt': {
       const { t, g } = await terminDaten(env, n.termin);
       return { betreff: `Abgesagt: ${t.titel} am ${datumLang(t.datum)}`, titel: 'Ein Termin Ihrer Serie fällt aus',

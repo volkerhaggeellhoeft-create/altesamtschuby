@@ -14,6 +14,7 @@ import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz, wochentagKurz } from '../lib/zeit.js';
 import { konflikte } from '../lib/termine.js';
 import { feiertag, seriendaten } from '../lib/serien.js';
+import { sperrenFuer } from '../lib/sperren.js';
 import { mailSenden } from '../lib/mail.js';
 
 const RHYTHMUS = { woechentlich: 'jede Woche', vierzehntaegig: 'alle 14 Tage', monatlich: 'jeden Monat' };
@@ -78,7 +79,9 @@ async function vorschau(env, w, raum) {
   const liste = [];
   for (const datum of tage) {
     const andere = await konflikte(env, { raum_id: raum.id, datum, beginn: w.beginn, ende: w.ende });
-    liste.push({ datum, feiertag: feiertag(datum), belegt: andere.filter((t) => t.status === 'belegt'), geplant: andere.filter((t) => t.status === 'geplant') });
+    const gesperrt = (await sperrenFuer(env, { raum_id: raum.id, datum, beginn: w.beginn, ende: w.ende }))
+      .map((s) => ({ beginn: '', ende: '', titel: s.grund ? `Raumsperre (${s.grund})` : 'Raumsperre' }));
+    liste.push({ datum, feiertag: feiertag(datum), belegt: [...andere.filter((t) => t.status === 'belegt'), ...gesperrt], geplant: andere.filter((t) => t.status === 'geplant') });
   }
   return liste;
 }
@@ -147,7 +150,7 @@ function vorschauSeite(sitzung, w, raum, liste) {
   <div class="karte">
     <h1>Einzeltermine prüfen</h1>
     <p><strong>${w.titel}</strong> · ${raum.bezeichnung} · ${rhythmusText({ ...w, wochentag: Number(w.wochentag), monatswoche: Number(w.monatswoche) })}, ${w.beginn}–${w.ende} Uhr</p>
-    <p class="leise">Gesetzliche Feiertage sind schon abgewählt. Nehmen Sie den Haken auch bei Tagen in den Schulferien oder anderen Tagen heraus, an denen der Termin nicht stattfindet. Rot markierte Tage sind schon vergeben und werden nicht angelegt.</p>
+    <p class="leise">Gesetzliche Feiertage sind schon abgewählt. Nehmen Sie den Haken auch bei Tagen in den Schulferien oder anderen Tagen heraus, an denen der Termin nicht stattfindet. Rot markierte Tage sind schon vergeben oder gesperrt und werden nicht angelegt.</p>
     ${liste.length ? '' : hinweis('fehler', 'In diesem Zeitraum gibt es keinen passenden Tag.')}
     <form method="post" action="/serien/neu">
       <input type="hidden" name="csrf" value="${sitzung.csrf}"><input type="hidden" name="schritt" value="anlegen">
@@ -155,7 +158,7 @@ function vorschauSeite(sitzung, w, raum, liste) {
       <fieldset class="feld"><legend class="nur-vorlesen">Einzeltermine</legend>
         <ul class="serienliste">${liste.map((x) => (x.belegt.length ? html`
           <li class="vergeben"><span class="haken-ersatz" aria-hidden="true">✕</span>
-            <span><strong>${wochentagKurz(x.datum)} ${datumKurz(x.datum)}</strong> – schon vergeben: ${x.belegt.map((t) => `${t.beginn}–${t.ende} ${t.titel}`).join(', ')}</span></li>` : html`
+            <span><strong>${wochentagKurz(x.datum)} ${datumKurz(x.datum)}</strong> – nicht frei: ${x.belegt.map((t) => (t.beginn ? `${t.beginn}–${t.ende} ${t.titel}` : t.titel)).join(', ')}</span></li>` : html`
           <li><label class="haken"><input type="checkbox" name="daten" value="${x.datum}" ${x.feiertag ? '' : html`checked`}>
             <span><strong>${wochentagKurz(x.datum)} ${datumKurz(x.datum)}</strong>${x.feiertag ? html` <span class="marke-status">Feiertag: ${x.feiertag}</span>` : ''}
             ${x.geplant.length ? html`<br><span class="leise">Hinweis: Es liegt eine Anfrage vor (${x.geplant.map((t) => t.titel).join(', ')}). Sie kann danach nur noch abgelehnt werden.</span>` : ''}</span></label></li>`))}
@@ -218,7 +221,7 @@ export async function neuAbsenden(request, env, sitzung) {
         `${kontakt.vorname} ${kontakt.nachname}`, kontakt.telefon_handy || kontakt.telefon_festnetz || '', kontakt.email, s.id, p.id).run();
       angelegt.push(datum);
     } catch (e) {
-      if (/UEBERSCHNEIDUNG/.test(String(e?.message || e))) uebersprungen.push(datum); else throw e;
+      if (/UEBERSCHNEIDUNG|GESPERRT/.test(String(e?.message || e))) uebersprungen.push(datum); else throw e;
     }
   }
   await protokollieren(env, p.id, 'serie', s.id, `angelegt mit ${angelegt.length} Terminen`, null, { ...w, tage: angelegt });

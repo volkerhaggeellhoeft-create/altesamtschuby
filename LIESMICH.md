@@ -81,3 +81,12 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Gemeinde: einzelne Tage absagen, Titel/Beschreibung/Verein/Ansprechperson/Öffentlich für alle kommenden Termine ändern, ganze Serie absagen (Mail mit Absage-Kalenderdatei).
 - In der Übersicht tragen Serientermine das Zeichen ↻ (Vorlesetext „Serientermin“). Nur der erste Termin einer Serie kommt in den Newsletter; Erinnerungsmails gibt es für Serientermine nicht.
 - Lokal getestet: Vorschau, Feiertag (Karfreitag), Kollision, Fehlermeldungen, Anlegen, Ändern, Tag/Serie absagen durch Gemeinde und Bucher, Mails und Kalenderdateien (auch Sommerzeit), Bucher erhält 403 auf /serien.
+
+## Schritt 3 Teil C: Raumsperren
+
+- Menüpunkt „Raumsperren“ für Gebäudemanager und Bürgermeisterin (Recht `termin.verlegen`), Migration `0007_sperren.sql`.
+- Eine Sperre gilt für einen oder mehrere Räume, von Tag/Uhrzeit bis Tag/Uhrzeit; ohne Uhrzeit gilt der ganze Tag. Grund freiwillig, wahlweise öffentlich.
+- Liegen Buchungen im Zeitraum, zeigt eine Rückfrage alle betroffenen Termine. Erst nach Bestätigung werden freigegebene Termine abgesagt (Mail mit Absage-Kalenderdatei an den Bucher, Absage an bereits angefragte Caterer) und offene Anfragen abgelehnt (Mail mit Grund).
+- Beim Buchen, bei Serien (Vorschau) und bei Freigaben ist ein gesperrter Zeitraum nicht wählbar; ein Datenbank-Trigger („GESPERRT“) sichert das zusätzlich ab.
+- Übersicht: rot gestreifte Einträge „Gesperrt“ (mit Grund nur, wenn öffentlich), Legende ergänzt. Sperren lassen sich aufheben; abgesagte Termine bleiben abgesagt.
+- Lokal getestet: Pflichtfelder, Rückfrage, Absage/Ablehnung mit Mails, Raum ohne Sperre unberührt, Buchung im Sperrzeitraum abgewiesen, Serienvorschau markiert Sperre, Trigger, Aufheben, Teilsperre ohne Betroffene, Bucher erhält 403.

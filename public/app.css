@@ -182,10 +182,10 @@ legend h2 { margin-bottom: 8px; }
 .woche-tag h3 { font-size: 18px; font-family: inherit; }
 .woche-tag h3 a { color: var(--tinte); }
 .eintraege { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
-.eintrag a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--tinte); font-size: 16px; }
-.eintrag.belegt a { background: #EDF2EC; border-left: 5px solid #8FAE97; }
-.eintrag.geplant a { background: #F7F8F5; border: 2px dashed #8A938A; }
-.eintrag.verdeckt a { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
+.eintrag .eintrag-innen { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--tinte); font-size: 16px; }
+.eintrag.belegt .eintrag-innen { background: #EDF2EC; border-left: 5px solid #8FAE97; }
+.eintrag.geplant .eintrag-innen { background: #F7F8F5; border: 2px dashed #8A938A; }
+.eintrag.verdeckt .eintrag-innen { background: repeating-linear-gradient(135deg, #E4E6E8 0 8px, #D9DCE0 8px 16px); border-left: 5px solid #6B7178; }
 .eintrag-zeit { font-size: 14px; color: var(--leise); }
 .liste h3 { margin-top: 12px; font-size: 20px; }
 
@@ -218,7 +218,7 @@ legend h2 { margin-bottom: 8px; }
 /* Rasterpositionen im Tagesplan (Viertelstunden 07:00–23:00), erzeugt */
 .gs-1{grid-column-start:1} .gs-2{grid-column-start:2} .gs-3{grid-column-start:3} .gs-4{grid-column-start:4} .gs-5{grid-column-start:5} .gs-6{grid-column-start:6} .gs-7{grid-column-start:7} .gs-8{grid-column-start:8} .gs-9{grid-column-start:9} .gs-10{grid-column-start:10} .gs-11{grid-column-start:11} .gs-12{grid-column-start:12} .gs-13{grid-column-start:13} .gs-14{grid-column-start:14} .gs-15{grid-column-start:15} .gs-16{grid-column-start:16} .gs-17{grid-column-start:17} .gs-18{grid-column-start:18} .gs-19{grid-column-start:19} .gs-20{grid-column-start:20} .gs-21{grid-column-start:21} .gs-22{grid-column-start:22} .gs-23{grid-column-start:23} .gs-24{grid-column-start:24} .gs-25{grid-column-start:25} .gs-26{grid-column-start:26} .gs-27{grid-column-start:27} .gs-28{grid-column-start:28} .gs-29{grid-column-start:29} .gs-30{grid-column-start:30} .gs-31{grid-column-start:31} .gs-32{grid-column-start:32} .gs-33{grid-column-start:33} .gs-34{grid-column-start:34} .gs-35{grid-column-start:35} .gs-36{grid-column-start:36} .gs-37{grid-column-start:37} .gs-38{grid-column-start:38} .gs-39{grid-column-start:39} .gs-40{grid-column-start:40} .gs-41{grid-column-start:41} .gs-42{grid-column-start:42} .gs-43{grid-column-start:43} .gs-44{grid-column-start:44} .gs-45{grid-column-start:45} .gs-46{grid-column-start:46} .gs-47{grid-column-start:47} .gs-48{grid-column-start:48} .gs-49{grid-column-start:49} .gs-50{grid-column-start:50} .gs-51{grid-column-start:51} .gs-52{grid-column-start:52} .gs-53{grid-column-start:53} .gs-54{grid-column-start:54} .gs-55{grid-column-start:55} .gs-56{grid-column-start:56} .gs-57{grid-column-start:57} .gs-58{grid-column-start:58} .gs-59{grid-column-start:59} .gs-60{grid-column-start:60} .gs-61{grid-column-start:61} .gs-62{grid-column-start:62} .gs-63{grid-column-start:63} .gs-64{grid-column-start:64}
 .gw-1{grid-column-end:span 1} .gw-2{grid-column-end:span 2} .gw-3{grid-column-end:span 3} .gw-4{grid-column-end:span 4} .gw-5{grid-column-end:span 5} .gw-6{grid-column-end:span 6} .gw-7{grid-column-end:span 7} .gw-8{grid-column-end:span 8} .gw-9{grid-column-end:span 9} .gw-10{grid-column-end:span 10} .gw-11{grid-column-end:span 11} .gw-12{grid-column-end:span 12} .gw-13{grid-column-end:span 13} .gw-14{grid-column-end:span 14} .gw-15{grid-column-end:span 15} .gw-16{grid-column-end:span 16} .gw-17{grid-column-end:span 17} .gw-18{grid-column-end:span 18} .gw-19{grid-column-end:span 19} .gw-20{grid-column-end:span 20} .gw-21{grid-column-end:span 21} .gw-22{grid-column-end:span 22} .gw-23{grid-column-end:span 23} .gw-24{grid-column-end:span 24} .gw-25{grid-column-end:span 25} .gw-26{grid-column-end:span 26} .gw-27{grid-column-end:span 27} .gw-28{grid-column-end:span 28} .gw-29{grid-column-end:span 29} .gw-30{grid-column-end:span 30} .gw-31{grid-column-end:span 31} .gw-32{grid-column-end:span 32} .gw-33{grid-column-end:span 33} .gw-34{grid-column-end:span 34} .gw-35{grid-column-end:span 35} .gw-36{grid-column-end:span 36} .gw-37{grid-column-end:span 37} .gw-38{grid-column-end:span 38} .gw-39{grid-column-end:span 39} .gw-40{grid-column-end:span 40} .gw-41{grid-column-end:span 41} .gw-42{grid-column-end:span 42} .gw-43{grid-column-end:span 43} .gw-44{grid-column-end:span 44} .gw-45{grid-column-end:span 45} .gw-46{grid-column-end:span 46} .gw-47{grid-column-end:span 47} .gw-48{grid-column-end:span 48} .gw-49{grid-column-end:span 49} .gw-50{grid-column-end:span 50} .gw-51{grid-column-end:span 51} .gw-52{grid-column-end:span 52} .gw-53{grid-column-end:span 53} .gw-54{grid-column-end:span 54} .gw-55{grid-column-end:span 55} .gw-56{grid-column-end:span 56} .gw-57{grid-column-end:span 57} .gw-58{grid-column-end:span 58} .gw-59{grid-column-end:span 59} .gw-60{grid-column-end:span 60} .gw-61{grid-column-end:span 61} .gw-62{grid-column-end:span 62} .gw-63{grid-column-end:span 63} .gw-64{grid-column-end:span 64}
-.eintrag a, .eintrag strong { overflow-wrap: anywhere; min-width: 0; }
+.eintrag .eintrag-innen, .eintrag strong { overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 720px) { .zeitraum { font-size: 22px; flex: 1 1 100%; order: -1; margin: 0; } .steuerung { gap: 12px; } }
 .newsletter-kasten { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; border-left: 6px solid var(--gruen); }
 .newsletter-kasten h2 { margin-bottom: 4px; }
@@ -319,12 +319,12 @@ legend h2 { margin-bottom: 8px; }
   .plan-raum { width: auto; align-self: auto; padding: 0; font-size: 18px; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
   .plan-raum .klein-text { font-weight: 400; }
   .plan-spur { display: flex; flex-direction: column; gap: 10px; background: none; }
-  .block, .eintrag a { margin: 0; padding: 14px 16px; font-size: 18px; min-height: 48px; border-radius: 18px; box-shadow: var(--schatten); }
+  .block, .eintrag .eintrag-innen { margin: 0; padding: 14px 16px; font-size: 18px; min-height: 48px; border-radius: 18px; box-shadow: var(--schatten); }
   .block strong, .block-zeit, .block-verein { white-space: normal; overflow-wrap: anywhere; }
   .block-zeit, .block-verein, .eintrag-zeit { font-size: 15px; }
-  .block.belegt, .eintrag.belegt a { background: #fff; border-left: 5px solid #8FAE97; }
-  .block.geplant, .eintrag.geplant a { background: #FBFBF9; border: 2px dashed #8A938A; box-shadow: none; }
-  .block.verdeckt, .eintrag.verdeckt a { border-left: 6px solid #6B7178; box-shadow: none; }
+  .block.belegt, .eintrag.belegt .eintrag-innen { background: #fff; border-left: 5px solid #8FAE97; }
+  .block.geplant, .eintrag.geplant .eintrag-innen { background: #FBFBF9; border: 2px dashed #8A938A; box-shadow: none; }
+  .block.verdeckt, .eintrag.verdeckt .eintrag-innen { border-left: 6px solid #6B7178; box-shadow: none; }
   .farbe.belegt { background: #fff; border-left-color: #8FAE97; }
   .frei { align-self: stretch; padding: 13px 16px; border-radius: 18px; background: #EAEDE7; }
   .karte.liste { background: none; box-shadow: none; padding: 0; }
@@ -363,3 +363,8 @@ legend h2 { margin-bottom: 8px; }
 .serienliste li.vergeben { color: var(--rot); display: flex; gap: 10px; align-items: flex-start; }
 .haken-ersatz { width: 22px; flex: none; text-align: center; font-weight: 700; }
 .oben-abstand { margin-top: 12px; }
+
+/* Raumsperren */
+.block.gesperrt, .eintrag.gesperrt .eintrag-innen { background: repeating-linear-gradient(135deg, #FBEDEC 0 8px, #F4DCDA 8px 16px); border-left: 5px solid var(--rot); color: var(--tinte); box-shadow: none; }
+.farbe.gesperrt { background: repeating-linear-gradient(135deg, #FBEDEC 0 4px, #EBC3C0 4px 8px); border-left: 5px solid var(--rot); }
+span.block, span.eintrag-innen { cursor: default; }
