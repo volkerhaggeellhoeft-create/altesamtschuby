@@ -10,6 +10,7 @@
 // Öffentliche Raumübersicht (ohne Anmeldung): Tag, Woche, Liste. Dazu Termindetails und Kalenderdatei (.ics).
 import { html, seite } from '../lib/html.js';
 import { newsletterKasten } from './newsletter.js';
+import { appKasten } from './app.js';
 import { jetzt, istDatum, plusTage, wochenbeginn, datumLang, datumKurz, wochentagKurz, monatKurz, minuten } from '../lib/zeit.js';
 import { icsFuerTermin } from '../lib/kalender.js';
 import { termineZeitraum, terminLaden, sichtbar, STATUS_TEXT } from '../lib/termine.js';
@@ -159,7 +160,8 @@ export async function startseite(request, env, sitzung) {
   </div>
   ${ansicht === 'tag' ? tagAnsicht(raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
   ${legende()}
-  ${newsletterKasten()}`;
+  ${newsletterKasten()}
+  ${appKasten()}`;
   return seite({ titel: 'Veranstaltungen', person, aktiv: 'start', umgebung: env.UMGEBUNG, inhalt });
 }
 

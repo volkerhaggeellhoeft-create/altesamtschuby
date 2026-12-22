@@ -64,7 +64,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 
 form .feld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 form .feld label { font-weight: 700; }
 form .hilfe { font-size: 15px; color: var(--leise); }
-input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=time], input[type=url], select, textarea {
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=time], input[type=date], input[type=url], select, textarea {
   font: inherit; padding: 10px 12px; border: 2px solid var(--tinte); border-radius: 8px; background: #fff; min-height: 48px; width: 100%; }
 textarea { min-height: 110px; resize: vertical; }
 .haken { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 !important; }
@@ -222,3 +222,60 @@ legend h2 { margin-bottom: 8px; }
 .newsletter-kasten h2 { margin-bottom: 4px; }
 .newsletter-kasten p { margin: 0; }
 .fuss .urheber { margin-left: auto; color: #D9DCD5; }
+
+/* ---------- Handy und App ---------- */
+.menue-knopf { display: none; }
+.nur-als-app { display: none; }
+@media (display-mode: standalone) { .nur-als-app { display: block; } .app-kasten { display: none; } }
+[hidden] { display: none !important; }
+.schritte { margin: 0; padding-left: 24px; }
+.schritte li { margin-bottom: 8px; }
+/* Bezugspunkt für nur vorgelesene Texte, sonst wird die Seite am Handy zu breit */
+.tagesplan, .tabelle-rahmen { position: relative; }
+.naechstes { flex-basis: min(320px, 100%); min-width: 0; }
+.naechstes-eintrag > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.raumliste { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+@media (max-width: 720px) {
+  main { padding: 20px 16px 40px; }
+  .karte { padding: 18px; }
+  .kopf-innen { padding: 10px 16px; gap: 0 12px; }
+  .marke { gap: 10px; min-width: 0; }
+  .marke img { width: 40px; height: 44px; }
+  .marke-name { font-size: 20px; }
+  .marke-zusatz { font-size: 13px; }
+  .js .marke { flex: 1 1 0; }
+  .js .menue-knopf { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border: 2px solid var(--tinte); border-radius: 24px;
+    background: var(--karte); color: var(--tinte); font: inherit; font-weight: 700; cursor: pointer; }
+  .js .menue-knopf[aria-expanded="true"] { background: var(--tinte); color: #fff; }
+  .js .navi { display: none; }
+  .js .navi.offen { display: flex; flex-direction: column; align-items: stretch; flex: 1 0 100%; margin: 10px 0 0; }
+  .js .navi.offen a { min-height: 48px; border-top: 1px solid #E3E6DF; }
+  .js .navi.offen a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--gruen); }
+  .js .navi.offen a.anmelden-knopf { justify-content: center; margin-top: 8px; border-top: 0; box-shadow: none; }
+  .js .navi.offen .wer { align-self: flex-start; margin: 8px 0; }
+  .buehne { padding: 20px 16px; }
+  .naechstes { padding: 14px 12px; }
+  .naechstes-eintrag { gap: 12px; padding: 10px; }
+  .zeile.zwischen { margin-bottom: 14px; }
+  .umschalter a { padding: 0 18px; }
+  .fuss .urheber { margin-left: 0; }
+
+  /* Tagesplan: statt Zeitstrahl eine Liste je Raum */
+  .tagesplan-innen { min-width: 0; padding: 4px 16px; }
+  .plan-zeile { flex-direction: column; gap: 8px; padding: 14px 0; }
+  .plan-zeile:last-child { border-bottom: 0; }
+  .plan-zeile.kopfzeile { display: none; }
+  .plan-raum { width: auto; align-self: auto; padding: 0; }
+  .plan-spur { display: flex; flex-direction: column; gap: 8px; background: none; }
+  .block { margin: 0; padding: 10px 12px; font-size: 17px; min-height: 48px; }
+  .block strong, .block-zeit, .block-verein { white-space: normal; overflow-wrap: anywhere; }
+  .block-zeit, .block-verein { font-size: 15px; }
+  .frei { align-self: flex-start; padding: 0; }
+
+  /* Meine Termine: je Termin eine Karte, damit Status und Absage ohne Schieben sichtbar sind */
+  .handy-karten thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .handy-karten table, .handy-karten tbody, .handy-karten tr, .handy-karten td { display: block; }
+  .handy-karten tr { border: 1px solid #E3E6DF; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .handy-karten td { border: 0; padding: 3px 0; overflow-wrap: anywhere; }
+  .handy-karten td:empty { display: none; }
+}

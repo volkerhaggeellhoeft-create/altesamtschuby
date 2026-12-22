@@ -170,7 +170,7 @@ export async function meineTermine(request, env, sitzung) {
       <td>${absagbar && (t.status === 'geplant' || t.status === 'belegt') ? html`
         <form method="post" action="/meine-termine/${t.id}/absagen"><input type="hidden" name="csrf" value="${sitzung.csrf}">
           <button class="knopf klein" type="submit" aria-label="Termin ${t.titel} am ${datumKurz(t.datum)} absagen">${t.status === 'geplant' ? 'Anfrage zurückziehen' : 'Absagen'}</button></form>` : ''}</td></tr>`;
-  const tabelle = (rows, absagbar) => html`<div class="tabelle-rahmen"><table>
+  const tabelle = (rows, absagbar) => html`<div class="tabelle-rahmen handy-karten"><table>
     <thead><tr><th scope="col">Datum</th><th scope="col">Veranstaltung</th><th scope="col">Raum</th><th scope="col">Status</th><th scope="col"><span class="nur-vorlesen">Aktion</span></th></tr></thead>
     <tbody>${rows.map((t) => zeile(t, absagbar))}</tbody></table></div>`;
   return seite({ titel: 'Meine Termine', person: sitzung.person, aktiv: 'meine', umgebung: env.UMGEBUNG, inhalt: html`
