@@ -149,6 +149,11 @@ legend h2 { margin-bottom: 8px; }
 
 /* ---------- Steuerung ---------- */
 .steuerung { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.gebaeudewahl { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.gebaeudewahl label { font-weight: 700; }
+.gebaeudewahl select { width: auto; min-width: min(320px, 100%); max-width: min(480px, 100%); }
+.js .nur-ohne-js { display: none; }
+[data-ansicht][aria-busy="true"] { opacity: .5; }
 .zeitraum { margin: 0 8px; font-size: 28px; }
 .rund { width: 48px; height: 48px; border: 2px solid var(--tinte); background: var(--karte); border-radius: 24px; font-size: 24px;
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--tinte); }
@@ -294,13 +299,14 @@ legend h2 { margin-bottom: 8px; }
   .naechstes h2 + .naechstes-eintrag .kalenderblatt strong { font-size: 26px; }
 
   /* Ansicht und Datum */
-  .steuerung { gap: 14px; margin-bottom: 14px; flex-direction: column-reverse; align-items: stretch; }
-  .steuerung > .zeile { flex-wrap: nowrap; gap: 8px; }
-  .steuerung > .zeile + .zeile { flex-wrap: wrap; }
+  .steuerung { gap: 14px; margin-bottom: 14px; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .datumswahl { flex-wrap: nowrap; gap: 8px; order: 1; }
+  .gebaeudewahl { flex: none; }
+  .gebaeudewahl select { flex: 1 1 0; min-width: 0; max-width: none; }
   .zeitraum { font-size: 20px; flex: 1 1 0; margin: 0; order: -1; min-width: 0; }
   .rund { width: 44px; height: 44px; flex: none; border: 0; background: #fff; box-shadow: var(--schatten); }
   .steuerung .knopf.klein { min-height: 44px; border: 0; box-shadow: var(--schatten); }
-  .umschalter { border: 0; background: #E5E8E2; padding: 4px; border-radius: 18px; flex: 1 1 100%; }
+  .umschalter { border: 0; background: #E5E8E2; padding: 4px; border-radius: 18px; }
   .umschalter a { flex: 1; justify-content: center; padding: 0 10px; background: none; border-radius: 14px; }
   .umschalter a[aria-current="page"] { background: #fff; color: var(--tinte); box-shadow: 0 1px 4px rgba(20,30,20,.18); }
   .datumsleiste { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
@@ -354,7 +360,7 @@ legend h2 { margin-bottom: 8px; }
   .handy-karten td { border: 0; padding: 3px 0; overflow-wrap: anywhere; }
   .handy-karten td:empty { display: none; }
 }
-@media (max-width: 380px) { .steuerung > .zeile:first-child { flex-wrap: wrap; } .steuerung .zeitraum { flex-basis: 100%; } }
+@media (max-width: 380px) { .datumswahl { flex-wrap: wrap; } .steuerung .zeitraum { flex-basis: 100%; } }
 
 /* Serientermine */
 .serie-symbol { font-weight: 700; color: var(--gruen-text); }

@@ -90,3 +90,10 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Beim Buchen, bei Serien (Vorschau) und bei Freigaben ist ein gesperrter Zeitraum nicht wählbar; ein Datenbank-Trigger („GESPERRT“) sichert das zusätzlich ab.
 - Übersicht: rot gestreifte Einträge „Gesperrt“ (mit Grund nur, wenn öffentlich), Legende ergänzt. Sperren lassen sich aufheben; abgesagte Termine bleiben abgesagt.
 - Lokal getestet: Pflichtfelder, Rückfrage, Absage/Ablehnung mit Mails, Raum ohne Sperre unberührt, Buchung im Sperrzeitraum abgewiesen, Serienvorschau markiert Sperre, Trigger, Aufheben, Teilsperre ohne Betroffene, Bucher erhält 403.
+
+## Gebäudeauswahl in der Übersicht
+
+- Bei mehreren Gebäuden steht die Auswahl in einer eigenen Zeile über Datum und Ansicht. Nach der Auswahl tauscht `public/app.js` die mit `data-ansicht` markierten Bereiche aus (Räume, Termine, „Als Nächstes“, Datums- und Ansichtslinks), ohne die Seite neu zu laden. Tag und Ansicht bleiben erhalten.
+- Ohne JavaScript erscheint neben der Auswahl der Knopf „Anzeigen“. Schlägt der Abruf fehl, wird die Seite normal aufgerufen.
+- „Zurück zur Übersicht“ auf der Terminseite führt zum Gebäude des Termins.
+- Lokal getestet mit Chromium (1280, 412 und 320 Pixel): Tag, Woche, Liste, Gebäude ohne Räume, schnelles Umschalten, Zurück, Abruffehler, ohne JavaScript.

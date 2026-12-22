@@ -152,7 +152,7 @@ export async function startseite(request, env, sitzung) {
         <a class="knopf gross" href="/raeume">Räume ansehen</a>
       </div>
     </div>
-    <aside class="naechstes" aria-labelledby="h-naechstes">
+    <aside class="naechstes" data-ansicht="naechstes" aria-labelledby="h-naechstes">
       <h2 id="h-naechstes">Als Nächstes</h2>
       ${naechste.length ? naechste.map((t, i) => html`
         <a class="naechstes-eintrag ${t.blass ? 'geplant' : ''}" href="/termin/${t.id}">
@@ -163,24 +163,25 @@ export async function startseite(request, env, sitzung) {
   </section>
 
   <div class="steuerung">
-    <div class="zeile">
+    ${gebaeudeListe.length > 1 ? html`<form method="get" action="/" class="gebaeudewahl" data-gebaeudewahl>
+      <input type="hidden" name="ansicht" value="${ansicht}"><input type="hidden" name="datum" value="${datum}">
+      <label for="gebaeude">Gebäude</label>
+      <select id="gebaeude" name="gebaeude" autocomplete="off">${gebaeudeListe.map((g) => html`<option value="${g.id}" ${g.id === gid ? html`selected` : ''}>${g.bezeichnung}</option>`)}</select>
+      <button class="knopf nur-ohne-js" type="submit">Anzeigen</button>
+      <span class="nur-vorlesen" role="status"></span></form>` : ''}
+    <div class="zeile datumswahl" data-ansicht="datum">
       <a class="rund" href="${link(params, { datum: plusTage(datum, -schritt) })}" aria-label="Zurück">‹</a>
       <h2 class="zeitraum" aria-live="polite">${ueberschrift}</h2>
       <a class="rund" href="${link(params, { datum: plusTage(datum, schritt) })}" aria-label="Weiter">›</a>
       <a class="knopf klein" href="${link(params, { datum: heute.datum })}">Heute</a>
     </div>
-    <div class="zeile">
-      ${gebaeudeListe.length > 1 ? html`<form method="get" action="/" class="zeile">
-        <input type="hidden" name="ansicht" value="${ansicht}"><input type="hidden" name="datum" value="${datum}">
-        <label for="gebaeude" class="nur-vorlesen">Gebäude</label>
-        <select id="gebaeude" name="gebaeude">${gebaeudeListe.map((g) => html`<option value="${g.id}" ${g.id === gid ? html`selected` : ''}>${g.bezeichnung}</option>`)}</select>
-        <button class="knopf klein" type="submit">Anzeigen</button></form>` : ''}
-      <nav class="umschalter" aria-label="Ansicht wählen">${Object.entries(ANSICHTEN).map(([k, t]) => html`
-        <a href="${link(params, { ansicht: k })}" ${k === ansicht ? html`aria-current="page"` : ''}>${t}</a>`)}</nav>
-    </div>
+    <nav class="umschalter" aria-label="Ansicht wählen" data-ansicht="umschalter">${Object.entries(ANSICHTEN).map(([k, t]) => html`
+      <a href="${link(params, { ansicht: k })}" ${k === ansicht ? html`aria-current="page"` : ''}>${t}</a>`)}</nav>
   </div>
+  <div data-ansicht="plan">
   ${ansicht === 'tag' ? datumsleiste(montag, datum, heute.datum, belegteTage, params) : ''}
   ${ansicht === 'tag' ? tagAnsicht(raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
+  </div>
   ${legende()}
   ${newsletterKasten()}
   ${appKasten()}`;
@@ -204,7 +205,7 @@ export async function terminSeite(request, env, sitzung, idText, nichtGefunden) 
   const g = await env.DB.prepare('SELECT * FROM gebaeude WHERE id = ?').bind(t.gebaeude_id).first();
   return seite({ titel: t.anzeige, person: p, umgebung: env.UMGEBUNG, inhalt: html`
     <div class="karte schmal-breit">
-      <p><a href="/?datum=${t.datum}">‹ Zurück zur Übersicht</a></p>
+      <p><a href="/?datum=${t.datum}&amp;gebaeude=${t.gebaeude_id}">‹ Zurück zur Übersicht</a></p>
       <h1>${t.anzeige}</h1>
       ${t.blass ? html`<p class="hinweis info">Dieser Termin ist geplant und noch nicht freigegeben.</p>` : ''}
       <dl class="angaben">

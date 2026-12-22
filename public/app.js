@@ -37,6 +37,32 @@ document.addEventListener('DOMContentLoaded', () => {
       if (knopf.getAttribute('aria-expanded') === 'true' && !navi.contains(e.target) && !knopf.contains(e.target)) setzen(false);
     });
   }
+  // Übersicht: Gebäude gewählt, dann Räume und Termine sofort austauschen, ohne die Seite neu zu laden.
+  // Klappt das nicht, wird die Seite ganz normal aufgerufen.
+  const wahl = document.querySelector('[data-gebaeudewahl]');
+  if (wahl) {
+    let laufend = null;
+    wahl.addEventListener('change', async () => {
+      laufend?.abort();
+      const abruf = laufend = new AbortController();
+      const adresse = `/?${new URLSearchParams(new FormData(wahl))}`;
+      const teile = document.querySelectorAll('[data-ansicht]');
+      teile.forEach((t) => t.setAttribute('aria-busy', 'true'));
+      try {
+        const antwort = await fetch(adresse, { signal: abruf.signal });
+        if (!antwort.ok) throw new Error(antwort.status);
+        const neu = new DOMParser().parseFromString(await antwort.text(), 'text/html');
+        const paare = [...teile].map((t) => [t, neu.querySelector(`[data-ansicht="${t.dataset.ansicht}"]`)]);
+        if (paare.some(([, n]) => !n)) throw new Error('unvollständig');
+        paare.forEach(([alt, n]) => alt.replaceWith(n));
+        history.replaceState(null, '', adresse);
+        const name = wahl.querySelector('select').selectedOptions[0].text;
+        wahl.querySelector('[role="status"]').textContent = `Räume und Termine für ${name} werden angezeigt.`;
+      } catch (e) {
+        if (!abruf.signal.aborted) location.assign(adresse);
+      }
+    });
+  }
   // Anleitung auf /app: am iPhone zuerst das iPhone zeigen und nur die passende iOS-Version aufklappen
   const iphone = document.getElementById('anleitung-iphone');
   if (iphone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
