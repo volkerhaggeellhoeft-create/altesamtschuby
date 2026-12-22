@@ -20,6 +20,7 @@ import * as uebersicht from './seiten/uebersicht.js';
 import * as newsletter from './seiten/newsletter.js';
 import * as serien from './seiten/serien.js';
 import * as sperren from './seiten/sperren.js';
+import * as verlegung from './seiten/verlegung.js';
 import { appSeite } from './seiten/app.js';
 import { zeitgesteuert } from './zeitplan.js';
 
@@ -39,6 +40,11 @@ async function bearbeite(request, env) {
   // Öffentlich
   if (pfad === '/' && m === 'GET') return uebersicht.startseite(request, env, sitzung);
   if (pfad === '/raeume') return registrierung.raeumeSeite(request, env, sitzung);
+  const verlegenPfad = pfad.match(/^\/termin\/(\d+)\/verlegen$/);
+  if (verlegenPfad) {
+    if (!sitzung) return weiter('/anmelden');
+    return m === 'POST' ? verlegung.gemeindeAbsenden(request, env, sitzung, verlegenPfad[1]) : verlegung.gemeindeSeite(request, env, sitzung, verlegenPfad[1]);
+  }
   const terminPfad = pfad.match(/^\/termin\/(\d+)(\/kalender\.ics)?$/);
   if (terminPfad && m === 'GET') {
     const fehlt = () => nichtGefunden(env, sitzung);
@@ -71,6 +77,11 @@ async function bearbeite(request, env) {
     if (pfad === '/buchen') return m === 'POST' ? buchung.buchen(request, env, sitzung) : buchung.buchenSeite(request, env, sitzung);
     if (pfad === '/meine-termine') return buchung.meineTermine(request, env, sitzung);
     if (pfad === '/freigaben') return freigabe.freigabenSeite(request, env, sitzung);
+    const vw = pfad.match(/^\/meine-termine\/(\d+)\/verlegen(\/zurueckziehen)?$/);
+    if (vw && vw[2] && m === 'POST') return verlegung.wunschZurueckziehen(request, env, sitzung, vw[1]);
+    if (vw && !vw[2]) return m === 'POST' ? verlegung.wunschAbsenden(request, env, sitzung, vw[1]) : verlegung.wunschSeite(request, env, sitzung, vw[1]);
+    const vf = pfad.match(/^\/freigaben\/verlegung\/(\d+)$/);
+    if (vf && m === 'POST') return verlegung.wunschEntscheiden(request, env, sitzung, vf[1]);
     const a = pfad.match(/^\/meine-termine\/(\d+)\/absagen$/);
     if (a && m === 'POST') return buchung.absagen(request, env, sitzung, a[1]);
     const t = pfad.match(/^\/freigaben\/termin\/(\d+)$/);

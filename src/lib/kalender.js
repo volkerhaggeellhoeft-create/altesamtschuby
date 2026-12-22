@@ -36,7 +36,7 @@ export function icsFuerTermin({ t, g, titel, beschreibung = '', url = '', host =
   const zeilen = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gemeinde Schuby//Raumverwaltung Altes Amt//DE', 'CALSCALE:GREGORIAN',
     `METHOD:${abgesagt ? 'CANCEL' : 'PUBLISH'}`,
-    'BEGIN:VEVENT', `UID:termin-${t.id}@${host}`, `DTSTAMP:${stempel}`, `SEQUENCE:${abgesagt ? 1 : 0}`,
+    'BEGIN:VEVENT', `UID:termin-${t.id}@${host}`, `DTSTAMP:${stempel}`, `SEQUENCE:${(Number(t.ics_sequenz) || 0) + (abgesagt ? 1 : 0)}`,
     `DTSTART:${alsUtcIcs(t.datum, t.beginn)}`, `DTEND:${alsUtcIcs(t.datum, t.ende)}`,
     `SUMMARY:${icsText(titel)}`, `LOCATION:${icsText(ort)}`,
     ...(beschreibung ? [`DESCRIPTION:${icsText(beschreibung)}`] : []),

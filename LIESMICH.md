@@ -97,3 +97,11 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Ohne JavaScript erscheint neben der Auswahl der Knopf „Anzeigen“. Schlägt der Abruf fehl, wird die Seite normal aufgerufen.
 - „Zurück zur Übersicht“ auf der Terminseite führt zum Gebäude des Termins.
 - Lokal getestet mit Chromium (1280, 412 und 320 Pixel): Tag, Woche, Liste, Gebäude ohne Räume, schnelles Umschalten, Zurück, Abruffehler, ohne JavaScript.
+
+## Schritt 3 Teil C: Termine verlegen
+
+- Migration `0008_verlegung.sql` (Tabelle `verlegung`, Spalte `termin.ics_sequenz`).
+- Gebäudemanager und Bürgermeisterin verlegen freigegebene Termine direkt (Knopf „Termin verlegen“ auf der Terminseite, „Verlegen“ je Tag in der Serienansicht): anderer Tag, andere Uhrzeit oder anderer Raum. Vergebene oder gesperrte Zeiten sind nicht möglich, nichts wird verdrängt.
+- Bucher stellen unter „Meine Termine“ einen Verlegungswunsch (mit Nachricht). Der alte Termin bleibt gültig, bis Gebäudemanager oder Bürgermeisterin den Wunsch unter „Freigaben“ freigeben oder mit Begründung ablehnen. Wünsche lassen sich zurückziehen.
+- Mails: Bucher mit neuer Zeit und Kalenderdatei (gleiche UID, höhere SEQUENCE, aktualisiert den Kalendereintrag), bereits angefragte Caterer, Gemeinde bei neuem Wunsch, Bucher bei Ablehnung. Kein Newsletter für verlegte Termine; die Erinnerung wird für den neuen Tag neu verschickt (außer bei Serien).
+- Lokal getestet: Wunsch auf vergebene Zeit abgewiesen, Wunsch freigegeben (Mails, SEQUENCE 1), Ablehnung ohne/mit Begründung, direkte Verlegung in anderen Raum, Kollisionshinweis für offene Anfrage, Rechte (403 bzw. Umleitung bei fremdem Termin).
