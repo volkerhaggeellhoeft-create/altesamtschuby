@@ -18,6 +18,7 @@ import * as buchung from './seiten/buchung.js';
 import * as freigabe from './seiten/freigabe.js';
 import * as uebersicht from './seiten/uebersicht.js';
 import * as newsletter from './seiten/newsletter.js';
+import * as serien from './seiten/serien.js';
 import { appSeite } from './seiten/app.js';
 import { zeitgesteuert } from './zeitplan.js';
 
@@ -75,6 +76,19 @@ async function bearbeite(request, env) {
     if (t && m === 'POST') return freigabe.terminEntscheiden(request, env, sitzung, t[1]);
     const r = pfad.match(/^\/freigaben\/registrierung\/(\d+)$/);
     if (r && m === 'POST') return freigabe.registrierungEntscheiden(request, env, sitzung, r[1]);
+    return nichtGefunden(env, sitzung);
+  }
+
+  // Serientermine – Gebäudemanager und Bürgermeisterin
+  if (pfad === '/serien' || pfad.startsWith('/serien/')) {
+    if (!sitzung) return weiter('/anmelden');
+    if (pfad === '/serien') return serien.liste(request, env, sitzung);
+    if (pfad === '/serien/neu') return m === 'POST' ? serien.neuAbsenden(request, env, sitzung) : serien.neuSeite(request, env, sitzung);
+    const sm = pfad.match(/^\/serien\/(\d+)(?:\/(aendern|absagen)|\/termin\/(\d+)\/absagen)?$/);
+    if (sm && m === 'GET' && !sm[2] && !sm[3]) return serien.ansicht(request, env, sitzung, sm[1]);
+    if (sm && m === 'POST' && sm[2] === 'aendern') return serien.aendern(request, env, sitzung, sm[1]);
+    if (sm && m === 'POST' && sm[2] === 'absagen') return serien.serieAbsagen(request, env, sitzung, sm[1]);
+    if (sm && m === 'POST' && sm[3]) return serien.tagAbsagen(request, env, sitzung, sm[1], sm[3]);
     return nichtGefunden(env, sitzung);
   }
 

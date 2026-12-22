@@ -31,7 +31,8 @@ function link(params, aenderung) {
   return s ? `/?${s}` : '/';
 }
 
-const statusVorlesen = (t) => (t.verdeckt ? '' : t.blass ? html`<span class="nur-vorlesen"> (geplant, noch nicht freigegeben)</span>` : '');
+const serienSymbol = (t) => (t.serie_id ? html` <span class="serie-symbol" aria-hidden="true" title="Serientermin">↻</span><span class="nur-vorlesen"> (Serientermin)</span>` : '');
+const statusVorlesen = (t) => html`${serienSymbol(t)}${t.verdeckt ? '' : t.blass ? html`<span class="nur-vorlesen"> (geplant, noch nicht freigegeben)</span>` : ''}`;
 const klasse = (t) => (t.verdeckt ? 'verdeckt' : t.blass ? 'geplant' : 'belegt');
 
 function blockTag(t) {

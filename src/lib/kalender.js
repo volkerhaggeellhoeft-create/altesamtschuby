@@ -46,3 +46,14 @@ export function icsFuerTermin({ t, g, titel, beschreibung = '', url = '', host =
   ];
   return zeilen.map(falten).join('\r\n') + '\r\n';
 }
+
+// Mehrere Termine in einer Kalenderdatei (z. B. alle Termine einer Serie)
+export function icsMehrere(liste) {
+  const ereignisse = liste.map((a) => {
+    const einzeln = icsFuerTermin(a);
+    return einzeln.slice(einzeln.indexOf('BEGIN:VEVENT'), einzeln.indexOf('END:VEVENT') + 'END:VEVENT'.length);
+  });
+  const erster = icsFuerTermin(liste[0]);
+  const kopf = erster.slice(0, erster.indexOf('BEGIN:VEVENT'));
+  return `${kopf}${ereignisse.join('\r\n')}\r\nEND:VCALENDAR\r\n`;
+}

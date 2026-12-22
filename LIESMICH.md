@@ -71,3 +71,13 @@ Die Webseite ist zugleich eine installierbare App (PWA). Dieselbe Datenbank, die
 - Die installierte App hängt an der Internetadresse. Zieht die Seite auf eine eigene Domain um, muss die App dort neu installiert werden.
 
 Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle Rollen: Installierbarkeit, Menü, Anfrage und Freigabe, Offline-Seite, Inhalt des Speichers. Nicht getestet: echte Geräte und Safari auf dem iPhone.
+
+## Schritt 3 Teil C: Serientermine
+
+- Menüpunkt „Serientermine“ nur für Gebäudemanager und Bürgermeisterin (Recht `termin.serie`), Migration `0006_serien.sql`.
+- Rhythmus: jede Woche, alle 14 Tage oder jeden 1./2./3./4./letzten Wochentag im Monat; höchstens 12 Monate.
+- Vorschau mit Häkchen: gesetzliche Feiertage in Schleswig-Holstein sind abgewählt, schon vergebene Tage werden rot gezeigt und ausgelassen. Liegt eine offene Anfrage vor, steht ein Hinweis da; sie kann danach unter „Freigaben“ nur noch abgelehnt werden.
+- Serien sind sofort freigegeben. Die Ansprechperson bekommt eine Mail mit allen Terminen als Kalenderdatei und sieht sie unter „Meine Termine“ (Marke „Serie“), wo sie einzelne Tage absagen kann.
+- Gemeinde: einzelne Tage absagen, Titel/Beschreibung/Verein/Ansprechperson/Öffentlich für alle kommenden Termine ändern, ganze Serie absagen (Mail mit Absage-Kalenderdatei).
+- In der Übersicht tragen Serientermine das Zeichen ↻ (Vorlesetext „Serientermin“). Nur der erste Termin einer Serie kommt in den Newsletter; Erinnerungsmails gibt es für Serientermine nicht.
+- Lokal getestet: Vorschau, Feiertag (Karfreitag), Kollision, Fehlermeldungen, Anlegen, Ändern, Tag/Serie absagen durch Gemeinde und Bucher, Mails und Kalenderdateien (auch Sommerzeit), Bucher erhält 403 auf /serien.

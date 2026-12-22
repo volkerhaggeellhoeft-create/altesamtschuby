@@ -355,3 +355,11 @@ legend h2 { margin-bottom: 8px; }
   .handy-karten td:empty { display: none; }
 }
 @media (max-width: 380px) { .steuerung > .zeile:first-child { flex-wrap: wrap; } .steuerung .zeitraum { flex-basis: 100%; } }
+
+/* Serientermine */
+.serie-symbol { font-weight: 700; color: var(--gruen-text); }
+.serienliste { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 20px; }
+.serienliste li { padding: 6px 0; border-bottom: 1px solid var(--linie-zart, #E3E6DF); }
+.serienliste li.vergeben { color: var(--rot); display: flex; gap: 10px; align-items: flex-start; }
+.haken-ersatz { width: 22px; flex: none; text-align: center; font-weight: 700; }
+.oben-abstand { margin-top: 12px; }

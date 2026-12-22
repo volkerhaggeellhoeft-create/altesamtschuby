@@ -78,6 +78,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
         ${person.darf('termin.anfragen') ? punkt('/buchen', 'Raum anfragen', 'buchen') : ''}
         ${person.darf('termin.anfragen') ? punkt('/meine-termine', 'Meine Termine', 'meine') : ''}
         ${person.darf('termin.freigeben') || person.darf('registrierung.bewerten') ? punkt('/freigaben', 'Freigaben', 'freigaben') : ''}
+        ${person.darf('termin.serie') ? punkt('/serien', 'Serientermine', 'serien') : ''}
         ${person.darf('pflege.gebaeude') ? punkt('/pflege', 'Pflegetool', 'pflege') : ''}
         <span class="wer">${person.vorname} ${person.nachname}</span>
         <a href="/abmelden">Abmelden</a>` : html`

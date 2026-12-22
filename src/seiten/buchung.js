@@ -164,7 +164,7 @@ export async function meineTermine(request, env, sitzung) {
   const vergangen = liste.filter((t) => t.datum < heute).reverse();
   const zeile = (t, absagbar) => html`
     <tr><td>${datumKurz(t.datum)}<br><span class="leise">${t.beginn}–${t.ende} Uhr</span></td>
-      <td><a href="/termin/${t.id}">${t.titel}</a>${t.oeffentlich ? '' : html`<br><span class="leise">nicht öffentlich</span>`}${t.catering ? html`<br><span class="leise">Catering: ${t.catering}</span>` : ''}</td>
+      <td><a href="/termin/${t.id}">${t.titel}</a>${t.serie_id ? html` <span class="marke-status">Serie</span>` : ''}${t.oeffentlich ? '' : html`<br><span class="leise">nicht öffentlich</span>`}${t.catering ? html`<br><span class="leise">Catering: ${t.catering}</span>` : ''}</td>
       <td>${t.raum_name}<br><span class="leise">${t.gebaeude_name}</span></td>
       <td><span class="marke-status ${t.status}">${STATUS_TEXT[t.status]}</span>${t.ablehnungsgrund ? html`<br><span class="leise">Grund: ${t.ablehnungsgrund}</span>` : ''}</td>
       <td>${absagbar && (t.status === 'geplant' || t.status === 'belegt') ? html`

@@ -12,7 +12,7 @@
 import { esc } from './html.js';
 import { einstellung } from './anmeldung.js';
 import { terminLaden } from './termine.js';
-import { icsFuerTermin } from './kalender.js';
+import { icsFuerTermin, icsMehrere } from './kalender.js';
 import { datumLang } from './zeit.js';
 
 const basis = (env) => (env.BASIS_URL || '').replace(/\/+$/, '');
@@ -43,6 +43,11 @@ const terminIcs = (env, t, g, abgesagt = false) => icsFuerTermin({ t, g, titel: 
   beschreibung: [t.verein_name, t.beschreibung].filter(Boolean).join('\n'), url: basis(env) ? `${basis(env)}/termin/${t.id}` : '' });
 
 // Liefert { betreff, titel, absaetze, kachel, knopf, nach, ics, antwortAn, abmeldeUrl }
+async function serienAbsageIcs(env, sr, g) {
+  const termine = (await env.DB.prepare(`SELECT * FROM termin WHERE serie_id = ? AND status = 'abgesagt' AND datum >= date('now') ORDER BY datum`).bind(sr.id).all()).results;
+  return termine.length ? icsMehrere(termine.map((t) => ({ t, g, titel: t.titel, host: hostVon(env), abgesagt: true }))) : undefined;
+}
+
 export async function vorlage(env, n) {
   const name = (p) => (p ? `${p.vorname} ${p.nachname}` : '');
   switch (n.art) {
@@ -109,6 +114,34 @@ export async function vorlage(env, n) {
         absaetze: [`Guten Tag ${name(n.person)},`, 'leider kann Ihre Raumanfrage nicht freigegeben werden.'],
         kachel: { ...terminKachel(t, g), zeilen: [...terminKachel(t, g).zeilen, ['Begründung', t.ablehnungsgrund]] },
         knopf: { text: 'Andere Zeit anfragen', url: `${basis(env)}/buchen` } };
+    }
+    case 'serie_angelegt':
+    case 'serie_abgesagt': {
+      const sr = await env.DB.prepare(`SELECT s.*, r.bezeichnung AS raum_name, r.gebaeude_id, v.name AS verein_name FROM serie s JOIN raum r ON r.id = s.raum_id
+        LEFT JOIN verein v ON v.id = s.verein_id WHERE s.id = ?`).bind(n.serie.id).first();
+      const g = await env.DB.prepare('SELECT * FROM gebaeude WHERE id = ?').bind(sr.gebaeude_id).first();
+      const ort = `${sr.raum_name}, ${g.bezeichnung}`;
+      if (n.art === 'serie_abgesagt') {
+        return { betreff: `Serie abgesagt: ${sr.titel}`, titel: 'Serientermin abgesagt',
+          absaetze: [`Guten Tag ${name(n.person)},`, `die Gemeinde hat die Serie „${sr.titel}“ abgesagt. ${n.anzahl} kommende Termine finden nicht statt.`],
+          kachel: { ueberschrift: sr.titel, zeilen: [['Uhrzeit', `${sr.beginn} bis ${sr.ende} Uhr`], ['Ort', ort]] },
+          nach: ['Bei Fragen wenden Sie sich bitte an das Gebäudemanagement. Die Kalenderdatei im Anhang entfernt die Termine aus Ihrem Kalender.'],
+          ics: await serienAbsageIcs(env, sr, g) };
+      }
+      const termine = (await env.DB.prepare(`SELECT t.*, ? AS raum_name FROM termin t WHERE t.serie_id = ? AND t.status = 'belegt' ORDER BY t.datum`).bind(sr.raum_name, sr.id).all()).results;
+      return { betreff: `Serientermin eingetragen: ${sr.titel}`, titel: 'Ihr Serientermin ist eingetragen',
+        absaetze: [`Guten Tag ${name(n.person)},`, `die Gemeinde hat für Sie den Serientermin „${sr.titel}“ eingetragen. Sie sind die Ansprechperson. Die Kalenderdatei im Anhang enthält alle ${termine.length} Termine.`],
+        kachel: { ueberschrift: sr.titel, zeilen: [['Uhrzeit', `${sr.beginn} bis ${sr.ende} Uhr`], ['Ort', ort], ...(sr.verein_name ? [['Verein', sr.verein_name]] : []),
+          ['Termine', termine.map((t) => datumLang(t.datum)).join('; ')]] },
+        knopf: { text: 'Meine Termine', url: `${basis(env)}/meine-termine` },
+        nach: ['Wird ein Tag nicht gebraucht, sagen Sie ihn bitte unter „Meine Termine“ ab. Dann ist der Raum für andere frei.'],
+        ics: termine.length ? icsMehrere(termine.map((t) => ({ t, g, titel: t.titel, host: hostVon(env), beschreibung: sr.verein_name || '' }))) : undefined };
+    }
+    case 'serientermin_abgesagt': {
+      const { t, g } = await terminDaten(env, n.termin);
+      return { betreff: `Abgesagt: ${t.titel} am ${datumLang(t.datum)}`, titel: 'Ein Termin Ihrer Serie fällt aus',
+        absaetze: [`Guten Tag ${name(n.person)},`, 'die Gemeinde hat diesen einzelnen Termin Ihrer Serie abgesagt. Die übrigen Termine bleiben bestehen.'],
+        kachel: terminKachel(t, g, { mitOeffentlich: false }), ics: terminIcs(env, t, g, true) };
     }
     case 'termin_erinnerung': {
       const { t, g } = await terminDaten(env, n.termin);
