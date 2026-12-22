@@ -16,7 +16,12 @@ Stand Schritt 3 Teil B (mit Mailversand über Gmail), 20.12.2026. Die Anleitung 
 
 1. **Node.js installieren:** von [nodejs.org](https://nodejs.org) die Version „LTS“ herunterladen und installieren.
 2. **Ordner entpacken:** die ZIP-Datei der Raumverwaltung entpacken, z. B. nach `Dokumente\raumverwaltung`.
-3. **Terminal im Ordner öffnen** und Werkzeuge laden:
+3. **Terminal im Ordner öffnen** und Werkzeuge laden. Node.js selbst starten Sie nicht; es arbeitet im Hintergrund, sobald Sie im Terminal `npm` oder `npx` eingeben. Wichtig ist nur, dass das Terminal im richtigen Ordner steht, also dort, wo die Datei `package.json` liegt:
+   - **Windows:** den Ordner im Explorer öffnen, oben in die Adresszeile klicken, `cmd` eintippen und Enter drücken. (Oder mit der rechten Maustaste in den Ordner klicken und „Im Terminal öffnen“ wählen.)
+   - **Mac:** im Finder mit der rechten Maustaste auf den Ordner klicken und „Neues Terminal beim Ordner“ wählen.
+   - Zur Kontrolle `dir` (Windows) bzw. `ls` (Mac) eingeben. In der Liste muss `package.json` stehen.
+
+   Dann eingeben:
    ```
    npm install
    ```
