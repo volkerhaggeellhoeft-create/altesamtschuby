@@ -37,15 +37,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (knopf.getAttribute('aria-expanded') === 'true' && !navi.contains(e.target) && !knopf.contains(e.target)) setzen(false);
     });
   }
-  // Übersicht: Gebäude gewählt, dann Räume und Termine sofort austauschen, ohne die Seite neu zu laden.
+  // Übersicht: Gebäude oder Raum gewählt, dann Räume und Termine sofort austauschen, ohne die Seite neu zu laden.
   // Klappt das nicht, wird die Seite ganz normal aufgerufen.
-  const wahl = document.querySelector('[data-gebaeudewahl]');
+  const wahl = document.querySelector('[data-auswahl]');
   if (wahl) {
     let laufend = null;
-    wahl.addEventListener('change', async () => {
+    wahl.addEventListener('change', async (e) => {
       laufend?.abort();
       const abruf = laufend = new AbortController();
-      const adresse = `/?${new URLSearchParams(new FormData(wahl))}`;
+      const angaben = new URLSearchParams(new FormData(wahl));
+      if (e.target.id === 'gebaeude' || !angaben.get('raum')) angaben.delete('raum'); // neues Gebäude: wieder alle Räume
+      const adresse = `/?${angaben}`;
       const teile = document.querySelectorAll('[data-ansicht]');
       teile.forEach((t) => t.setAttribute('aria-busy', 'true'));
       try {
@@ -54,11 +56,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const neu = new DOMParser().parseFromString(await antwort.text(), 'text/html');
         const paare = [...teile].map((t) => [t, neu.querySelector(`[data-ansicht="${t.dataset.ansicht}"]`)]);
         if (paare.some(([, n]) => !n)) throw new Error('unvollständig');
+        const imRaumfeld = document.activeElement?.id === 'raum';
         paare.forEach(([alt, n]) => alt.replaceWith(n));
+        if (imRaumfeld) document.getElementById('raum')?.focus({ preventScroll: true });
         history.replaceState(null, '', adresse);
-        const name = wahl.querySelector('select').selectedOptions[0].text;
-        wahl.querySelector('[role="status"]').textContent = `Räume und Termine für ${name} werden angezeigt.`;
-      } catch (e) {
+        const name = [...wahl.querySelectorAll('select')].map((s) => s.selectedOptions[0].text).join(', ');
+        wahl.querySelector('[role="status"]').textContent = `Angezeigt: ${name}`;
+      } catch {
         if (!abruf.signal.aborted) location.assign(adresse);
       }
     });

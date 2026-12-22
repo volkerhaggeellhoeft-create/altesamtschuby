@@ -28,6 +28,7 @@ function link(params, aenderung) {
   if (p.ansicht && p.ansicht !== 'tag') q.set('ansicht', p.ansicht);
   if (p.datum && p.datum !== jetzt().datum) q.set('datum', p.datum);
   if (p.gebaeude && p.gebaeude !== p.standardGebaeude) q.set('gebaeude', p.gebaeude);
+  if (p.raum) q.set('raum', p.raum);
   const s = q.toString();
   return s ? `/?${s}` : '/';
 }
@@ -126,15 +127,19 @@ export async function startseite(request, env, sitzung) {
   const gid = gewaehlt?.id || 0;
 
   const raeume = (await env.DB.prepare('SELECT * FROM raum WHERE aktiv = 1 AND gebaeude_id = ? ORDER BY bezeichnung').bind(gid).all()).results;
+  // Einzelner Raum: gilt für Tag, Woche, Liste und Datumsleiste. Ein Raum aus einem anderen Gebäude zählt als „Alle Räume“.
+  const raum = raeume.find((r) => String(r.id) === url.searchParams.get('raum'));
+  params.raum = raum ? String(raum.id) : '';
+  const imRaum = (t) => !raum || t.raum_id === raum.id;
   let von = datum, bis = datum, schritt = 1, ueberschrift = datumLang(datum);
   if (ansicht === 'woche') { von = wochenbeginn(datum); bis = plusTage(von, 6); schritt = 7; ueberschrift = `${datumKurz(von)} bis ${datumKurz(bis)}`; }
   if (ansicht === 'liste') { bis = plusTage(datum, 59); schritt = 60; ueberschrift = `ab ${datumLang(datum)}`; }
   const termine = [...await termineZeitraum(env, person, { von, bis, gebaeudeId: gid }), ...await sperrEintraege(env, person, { von, bis, gebaeudeId: gid })]
-    .sort((a, b) => (a.datum + a.beginn).localeCompare(b.datum + b.beginn));
+    .filter(imRaum).sort((a, b) => (a.datum + a.beginn).localeCompare(b.datum + b.beginn));
 
   // Datumsleiste am Handy: die Woche des gewählten Tages, Punkt = an diesem Tag findet etwas statt
   const montag = wochenbeginn(datum);
-  const belegteTage = new Set((ansicht === 'tag' ? await termineZeitraum(env, person, { von: montag, bis: plusTage(montag, 6), gebaeudeId: gid }) : []).map((t) => t.datum));
+  const belegteTage = new Set((ansicht === 'tag' ? await termineZeitraum(env, person, { von: montag, bis: plusTage(montag, 6), gebaeudeId: gid }) : []).filter(imRaum).map((t) => t.datum));
 
   // "Als Nächstes": die nächsten drei Veranstaltungen ab jetzt, ohne die nur als „Gebucht“ gezeigten
   const naechste = (await termineZeitraum(env, person, { von: heute.datum, bis: plusTage(heute.datum, 120), gebaeudeId: gid }))
@@ -163,10 +168,12 @@ export async function startseite(request, env, sitzung) {
   </section>
 
   <div class="steuerung">
-    ${gebaeudeListe.length > 1 ? html`<form method="get" action="/" class="gebaeudewahl" data-gebaeudewahl>
+    ${gebaeudeListe.length > 1 || raeume.length > 1 ? html`<form method="get" action="/" class="auswahl" data-auswahl>
       <input type="hidden" name="ansicht" value="${ansicht}"><input type="hidden" name="datum" value="${datum}">
-      <label for="gebaeude">Gebäude</label>
-      <select id="gebaeude" name="gebaeude" autocomplete="off">${gebaeudeListe.map((g) => html`<option value="${g.id}" ${g.id === gid ? html`selected` : ''}>${g.bezeichnung}</option>`)}</select>
+      ${gebaeudeListe.length > 1 ? html`<div class="wahlfeld"><label for="gebaeude">Gebäude</label>
+        <select id="gebaeude" name="gebaeude" autocomplete="off">${gebaeudeListe.map((g) => html`<option value="${g.id}" ${g.id === gid ? html`selected` : ''}>${g.bezeichnung}</option>`)}</select></div>` : ''}
+      <div class="wahlfeld" data-ansicht="raum">${raeume.length > 1 ? html`<label for="raum">Raum</label>
+        <select id="raum" name="raum" autocomplete="off"><option value="">Alle Räume</option>${raeume.map((r) => html`<option value="${r.id}" ${r.id === raum?.id ? html`selected` : ''}>${r.bezeichnung}</option>`)}</select>` : ''}</div>
       <button class="knopf nur-ohne-js" type="submit">Anzeigen</button>
       <span class="nur-vorlesen" role="status"></span></form>` : ''}
     <div class="zeile datumswahl" data-ansicht="datum">
@@ -180,7 +187,7 @@ export async function startseite(request, env, sitzung) {
   </div>
   <div data-ansicht="plan">
   ${ansicht === 'tag' ? datumsleiste(montag, datum, heute.datum, belegteTage, params) : ''}
-  ${ansicht === 'tag' ? tagAnsicht(raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
+  ${ansicht === 'tag' ? tagAnsicht(raum ? [raum] : raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
   </div>
   ${legende()}
   ${newsletterKasten()}
