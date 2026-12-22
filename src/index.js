@@ -22,6 +22,7 @@ import * as serien from './seiten/serien.js';
 import * as sperren from './seiten/sperren.js';
 import * as verlegung from './seiten/verlegung.js';
 import * as materialSeite from './seiten/material.js';
+import * as statistik from './seiten/statistik.js';
 import { appSeite } from './seiten/app.js';
 import { zeitgesteuert } from './zeitplan.js';
 
@@ -108,6 +109,12 @@ async function bearbeite(request, env) {
     if (sm && m === 'POST' && sm[2] === 'absagen') return serien.serieAbsagen(request, env, sitzung, sm[1]);
     if (sm && m === 'POST' && sm[3]) return serien.tagAbsagen(request, env, sitzung, sm[1], sm[3]);
     return nichtGefunden(env, sitzung);
+  }
+
+  // Statistik – nur intern
+  if (pfad === '/statistik' || pfad === '/statistik.csv') {
+    if (!sitzung) return weiter('/anmelden');
+    return pfad === '/statistik' ? statistik.seiteZeigen(request, env, sitzung) : statistik.csvHerunterladen(request, env, sitzung);
   }
 
   // Raumsperren – Gebäudemanager und Bürgermeisterin

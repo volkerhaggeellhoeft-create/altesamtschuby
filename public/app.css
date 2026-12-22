@@ -44,8 +44,8 @@ a { color: var(--gruen-text); } a:hover { color: #22402B; }
 .marke img { width: 52px; height: 57px; }
 .marke-name { font-family: "Fira Sans Condensed", sans-serif; font-weight: 700; font-size: 24px; text-transform: uppercase; display: block; line-height: 1.1; }
 .marke-zusatz { font-size: 15px; color: var(--leise); display: block; }
-.navi { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.navi a { padding: 10px 12px; color: var(--tinte); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.navi { margin-left: auto; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.navi a { padding: 10px 9px; color: var(--tinte); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .navi a[aria-current="page"] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--gruen); }
 .navi .wer { font-size: 15px; background: #EEF0EB; border-radius: 20px; padding: 6px 12px; }
 
@@ -371,3 +371,39 @@ span.block, span.eintrag-innen { cursor: default; }
 
 /* Zusatzmaterial */
 .materialfeld input[type="number"] { max-width: 120px; }
+
+/* Statistik */
+.statistik-filter { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.statistik-filter .feld { margin: 0; }
+.kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0 8px; }
+.kennzahlen div { background: var(--gruen-zart); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; }
+.kennzahlen strong { font-size: 30px; line-height: 1.1; }
+.statistik-tabelle .zahl-spalte { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.statistik-tabelle th[scope="row"] { font-weight: 600; text-align: left; }
+.balken-spalte { width: 40%; min-width: 120px; }
+.balken { display: block; height: 12px; }
+.balken-fuellung { display: block; height: 100%; background: var(--gruen); border-radius: 0 4px 4px 0; min-width: 0; }
+.bw-0 { width: 0%; }
+.bw-5 { width: 5%; }
+.bw-10 { width: 10%; }
+.bw-15 { width: 15%; }
+.bw-20 { width: 20%; }
+.bw-25 { width: 25%; }
+.bw-30 { width: 30%; }
+.bw-35 { width: 35%; }
+.bw-40 { width: 40%; }
+.bw-45 { width: 45%; }
+.bw-50 { width: 50%; }
+.bw-55 { width: 55%; }
+.bw-60 { width: 60%; }
+.bw-65 { width: 65%; }
+.bw-70 { width: 70%; }
+.bw-75 { width: 75%; }
+.bw-80 { width: 80%; }
+.bw-85 { width: 85%; }
+.bw-90 { width: 90%; }
+.bw-95 { width: 95%; }
+.bw-100 { width: 100%; }
+@media (forced-colors: active) { .balken-fuellung { background: CanvasText; } }
+.statistik-tabelle thead th:not(:first-child) { text-align: right; }
+@media (max-width: 640px) { .statistik-tabelle .balken-spalte { display: none; } }

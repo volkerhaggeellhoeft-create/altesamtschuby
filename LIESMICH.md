@@ -107,3 +107,12 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Material steht auf der Terminseite (intern), unter „Meine Termine“ und in den Mails an Bucher und Gemeinde (nicht in Catering-Mails). Morgens geht eine Tagesliste des bereitzustellenden Materials an Gebäudemanager und Bürgermeisterin.
 - Beim Verlegen geht das Material mit; reicht es zur neuen Zeit nicht, gibt es einen Hinweis. Serientermine haben kein Zusatzmaterial.
 - Lokal getestet: Auswahl beim Anfragen, Überbuchung abgewiesen, Freigabe mit Material, Freigabe bei Engpass gesperrt, Material ändern, Tagesliste im Morgenlauf, Pflegeseite, Bucher erhält 403 beim Ändern.
+
+## Schritt 3 Teil C: Statistik
+
+- Menüpunkt „Statistik“ nur intern für Administrator, Gebäudemanager und Bürgermeisterin (Recht `termin.alle_lesen`), ohne Migration.
+- Zeitraum frei wählbar (Vorgaben: dieser/letzter Monat, dieses/letztes Jahr, höchstens drei Jahre), optional ein Gebäude.
+- Inhalt: Kennzahlen, Veranstaltungen und Stunden je Monat (mit Balken), je Raum mit Auslastung (gebuchte an nutzbaren Stunden), je Verein, Anfragen und Vorgänge (freigegeben, offen, abgelehnt, abgesagt, Serien, Verlegungswünsche), Zusatzmaterial.
+- Jede Tabelle als CSV für Excel (Semikolon, Dezimalkomma, UTF-8 mit BOM, Schutz gegen Formeln in Zellen).
+- Menüpunkte „Serientermine“ und „Raumsperren“ heißen im Menü kurz „Serien“ und „Sperren“, damit die Leiste am Computer in eine Zeile passt.
+- Lokal getestet: Zahlen gegen Testdaten, alle CSV-Dateien, Bucher 403, ohne Anmeldung Umleitung, Darstellung Computer und Handy.
