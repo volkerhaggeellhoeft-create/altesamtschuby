@@ -105,3 +105,12 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Bucher stellen unter „Meine Termine“ einen Verlegungswunsch (mit Nachricht). Der alte Termin bleibt gültig, bis Gebäudemanager oder Bürgermeisterin den Wunsch unter „Freigaben“ freigeben oder mit Begründung ablehnen. Wünsche lassen sich zurückziehen.
 - Mails: Bucher mit neuer Zeit und Kalenderdatei (gleiche UID, höhere SEQUENCE, aktualisiert den Kalendereintrag), bereits angefragte Caterer, Gemeinde bei neuem Wunsch, Bucher bei Ablehnung. Kein Newsletter für verlegte Termine; die Erinnerung wird für den neuen Tag neu verschickt (außer bei Serien).
 - Lokal getestet: Wunsch auf vergebene Zeit abgewiesen, Wunsch freigegeben (Mails, SEQUENCE 1), Ablehnung ohne/mit Begründung, direkte Verlegung in anderen Raum, Kollisionshinweis für offene Anfrage, Rechte (403 bzw. Umleitung bei fremdem Termin).
+
+## Schritt 3 Teil C: Zusatzmaterial
+
+- Migration `0009_material.sql` (Tabellen `material`, `termin_material`, Einstellung `material_tagesliste`).
+- Der Administrator pflegt im Pflegetool unter „Zusatzmaterial“ je Gebäude Bezeichnung, Stückzahl und Beschreibung.
+- Bucher geben beim Anfragen die Stückzahl an. Freigegebene Termine belegen Material; was zur gewählten Zeit vergeben ist, lässt sich nicht wählen. Bei der Freigabe wird erneut geprüft; reicht das Material nicht, ist „Freigeben“ gesperrt, bis Gebäudemanager oder Bürgermeisterin das Material ändern („ändern“ auf der Terminseite und in der Freigabe).
+- Material steht auf der Terminseite (intern), unter „Meine Termine“ und in den Mails an Bucher und Gemeinde (nicht in Catering-Mails). Morgens geht eine Tagesliste des bereitzustellenden Materials an Gebäudemanager und Bürgermeisterin.
+- Beim Verlegen geht das Material mit; reicht es zur neuen Zeit nicht, gibt es einen Hinweis. Serientermine haben kein Zusatzmaterial.
+- Lokal getestet: Auswahl beim Anfragen, Überbuchung abgewiesen, Freigabe mit Material, Freigabe bei Engpass gesperrt, Material ändern, Tagesliste im Morgenlauf, Pflegeseite, Bucher erhält 403 beim Ändern.

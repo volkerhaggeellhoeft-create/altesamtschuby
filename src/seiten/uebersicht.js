@@ -10,6 +10,7 @@
 // Öffentliche Raumübersicht (ohne Anmeldung): Tag, Woche, Liste. Dazu Termindetails und Kalenderdatei (.ics).
 import { html, seite, hinweis } from '../lib/html.js';
 import { sperrEintraege } from '../lib/sperren.js';
+import { terminMaterial, materialText } from '../lib/material.js';
 import { newsletterKasten } from './newsletter.js';
 import { appKasten } from './app.js';
 import { jetzt, istDatum, plusTage, wochenbeginn, datumLang, datumKurz, wochentagKurz, monatKurz, minuten } from '../lib/zeit.js';
@@ -210,6 +211,8 @@ export async function terminSeite(request, env, sitzung, idText, nichtGefunden) 
   const intern = p && (p.darf('termin.alle_lesen') || t.bucher_id === p.id);
   const bucher = intern ? await env.DB.prepare('SELECT vorname, nachname FROM person WHERE id = ?').bind(t.bucher_id).first() : null;
   const g = await env.DB.prepare('SELECT * FROM gebaeude WHERE id = ?').bind(t.gebaeude_id).first();
+  const material = intern ? materialText(await terminMaterial(env, t.id)) : '';
+  const materialAendern = p?.darf('termin.freigeben') && t.datum >= jetzt().datum;
   return seite({ titel: t.anzeige, person: p, umgebung: env.UMGEBUNG, inhalt: html`
     <div class="karte schmal-breit">
       <p><a href="/?datum=${t.datum}&amp;gebaeude=${t.gebaeude_id}">‹ Zurück zur Übersicht</a></p>
@@ -224,7 +227,8 @@ export async function terminSeite(request, env, sitzung, idText, nichtGefunden) 
         ${!t.verdeckt && t.beschreibung ? html`<dt>Beschreibung</dt><dd>${t.beschreibung}</dd>` : ''}
         ${intern ? html`<dt>Status</dt><dd>${STATUS_TEXT[t.status]}${t.oeffentlich ? '' : ' · nicht öffentlich'}</dd>
           <dt>Angefragt von</dt><dd>${bucher.vorname} ${bucher.nachname}</dd>
-          <dt>Kontakt</dt><dd>${t.kontakt_name} · ${t.kontakt_telefon} · ${t.kontakt_email}</dd>` : ''}
+          <dt>Kontakt</dt><dd>${t.kontakt_name} · ${t.kontakt_telefon} · ${t.kontakt_email}</dd>
+          ${material || materialAendern ? html`<dt>Zusatzmaterial</dt><dd>${material || '–'}${materialAendern ? html` · <a href="/termin/${t.id}/material">ändern</a>` : ''}</dd>` : ''}` : ''}
       </dl>
       <div class="zeile">
         ${t.status === 'belegt' ? html`<a class="knopf" href="/termin/${t.id}/kalender.ics">In meinen Kalender übernehmen (.ics)</a>` : ''}

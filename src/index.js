@@ -21,6 +21,7 @@ import * as newsletter from './seiten/newsletter.js';
 import * as serien from './seiten/serien.js';
 import * as sperren from './seiten/sperren.js';
 import * as verlegung from './seiten/verlegung.js';
+import * as materialSeite from './seiten/material.js';
 import { appSeite } from './seiten/app.js';
 import { zeitgesteuert } from './zeitplan.js';
 
@@ -40,6 +41,11 @@ async function bearbeite(request, env) {
   // Öffentlich
   if (pfad === '/' && m === 'GET') return uebersicht.startseite(request, env, sitzung);
   if (pfad === '/raeume') return registrierung.raeumeSeite(request, env, sitzung);
+  const materialPfad = pfad.match(/^\/termin\/(\d+)\/material$/);
+  if (materialPfad) {
+    if (!sitzung) return weiter('/anmelden');
+    return m === 'POST' ? materialSeite.speichern(request, env, sitzung, materialPfad[1]) : materialSeite.seiteZeigen(request, env, sitzung, materialPfad[1]);
+  }
   const verlegenPfad = pfad.match(/^\/termin\/(\d+)\/verlegen$/);
   if (verlegenPfad) {
     if (!sitzung) return weiter('/anmelden');

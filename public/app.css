@@ -378,3 +378,6 @@ legend h2 { margin-bottom: 8px; }
 .block.gesperrt, .eintrag.gesperrt .eintrag-innen { background: repeating-linear-gradient(135deg, #FBEDEC 0 8px, #F4DCDA 8px 16px); border-left: 5px solid var(--rot); color: var(--tinte); box-shadow: none; }
 .farbe.gesperrt { background: repeating-linear-gradient(135deg, #FBEDEC 0 4px, #EBC3C0 4px 8px); border-left: 5px solid var(--rot); }
 span.block, span.eintrag-innen { cursor: default; }
+
+/* Zusatzmaterial */
+.materialfeld input[type="number"] { max-width: 120px; }
