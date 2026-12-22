@@ -65,6 +65,11 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
 <title>${titel} · Raumverwaltung Altes Amt Schuby</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/wappen.png">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/symbole/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Altes Amt">
+<meta name="theme-color" content="#1B6B2A">
+<script src="/app.js"></script>
 </head>
 <body>
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
@@ -74,11 +79,12 @@ ${umgebung === 'test' ? html`<div class="testband">Testsystem – keine echten B
     <img src="/wappen.png" alt="Wappen der Gemeinde Schuby" width="52" height="57">
     <span><span class="marke-name">Altes Amt Schuby</span><span class="marke-zusatz">Raumverwaltung der Gemeinde Schuby</span></span>
   </a>
-  <nav class="navi" aria-label="Hauptnavigation">${navi}</nav>
+  <button class="menue-knopf" type="button" aria-expanded="false" aria-controls="navi">Menü</button>
+  <nav class="navi" id="navi" aria-label="Hauptnavigation">${navi}</nav>
 </div></header>
 <main id="inhalt">${inhalt}</main>
 <footer class="fuss"><div class="fuss-innen">
-  <a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/barrierefreiheit">Erklärung zur Barrierefreiheit</a>
+  <a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/barrierefreiheit">Erklärung zur Barrierefreiheit</a><a href="/app">App fürs Handy</a>
   <span class="urheber">Software: Volker Hagge Ellhöft, Schuby</span>
 </div></footer>
 </body>

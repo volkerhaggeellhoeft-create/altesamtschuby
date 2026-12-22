@@ -18,6 +18,7 @@ import * as buchung from './seiten/buchung.js';
 import * as freigabe from './seiten/freigabe.js';
 import * as uebersicht from './seiten/uebersicht.js';
 import * as newsletter from './seiten/newsletter.js';
+import { appSeite } from './seiten/app.js';
 import { zeitgesteuert } from './zeitplan.js';
 
 async function rechtstext(env, sitzung, titel, absaetze) {
@@ -50,6 +51,7 @@ async function bearbeite(request, env) {
   // Registrierung als Bucher (öffentlich)
   if (pfad === '/registrieren') return m === 'POST' ? registrierung.registrieren(request, env, sitzung) : registrierung.registrierenSeite(request, env, sitzung);
   if (pfad === '/registrieren/bestaetigen') return registrierung.bestaetigen(request, env, sitzung);
+  if (pfad === '/app' && m === 'GET') return appSeite(env, sitzung);
   if (pfad === '/impressum') return rechtstext(env, sitzung, 'Impressum', ['Der vollständige Impressumstext wird vor dem Start ergänzt.']);
   if (pfad === '/datenschutz') return rechtstext(env, sitzung, 'Datenschutz', ['Die vollständige Datenschutzerklärung wird vor dem Start ergänzt. Diese Seite lädt keine Inhalte von fremden Servern und setzt nur ein technisch nötiges Anmelde-Cookie.']);
   if (pfad === '/barrierefreiheit') return rechtstext(env, sitzung, 'Erklärung zur Barrierefreiheit', ['Ziel ist die Konformität mit WCAG 2.1 AA (BITV 2.0). Die vollständige Erklärung wird vor dem Start ergänzt.']);

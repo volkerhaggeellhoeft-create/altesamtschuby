@@ -58,3 +58,15 @@ Lokal getestet: Buchung mit Prüfungen (Vergangenheit, Nutzungszeit, Pflichtfeld
 - Täglich (05:00 UTC): Erinnerung an offene Anfragen, Erinnerung an Termine, Newsletter, Aufräumen (unbestätigte Anmeldungen, alte Mails, abgelaufene Links).
 
 Lokal getestet mit einem Test-Mailserver: Passwort vergessen, Newsletter mit Bestätigung und Abmeldung, neue Anfrage an Gebäudemanager und Bürgermeisterin, Freigabe mit Kalenderdatei, Catering-Anfrage mit Antwortadresse und Kopie, täglicher Lauf, Wiederholung nach Ausfall des Mailservers. Der echte Versand über Gmail lässt sich erst auf Cloudflare prüfen.
+
+## Handy-App (Android und iPhone)
+
+Die Webseite ist zugleich eine installierbare App (PWA). Dieselbe Datenbank, dieselben Konten und Rechte, kein zweiter Code.
+
+- `public/app.webmanifest`, `public/symbole/` Name, Farben und Symbole der App. Die Symbole stammen aus `public/wappen.png` (208 × 226 Pixel) und sollten neu erzeugt werden, sobald eine größere Originaldatei vorliegt.
+- `public/app.js` Menüknopf am Handy, Installationsknopf, Anmeldung des Service Workers. `public/sw.js` speichert nur feste Dateien und die Offline-Seite, nie Termine oder angemeldete Seiten. Ändert sich `public/offline.html`, in `sw.js` den Namen `altes-amt-1` hochzählen.
+- `/app` Anleitung zum Installieren.
+- Zielsysteme: alle Versionen mit Sicherheitsupdates, Stand 22.12.2026 Android 14 bis 17 und iOS 18, 26 und 27. Ältere Systeme werden nicht gesperrt.
+- Die installierte App hängt an der Internetadresse. Zieht die Seite auf eine eigene Domain um, muss die App dort neu installiert werden.
+
+Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle Rollen: Installierbarkeit, Menü, Anfrage und Freigabe, Offline-Seite, Inhalt des Speichers. Nicht getestet: echte Geräte und Safari auf dem iPhone.
