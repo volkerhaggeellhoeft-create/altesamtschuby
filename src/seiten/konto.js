@@ -53,7 +53,7 @@ function anmeldeFormular(fehler = '', kennung = '') {
         <input id="passwort" name="passwort" type="password" autocomplete="current-password" required></div>
       <div class="zeile zwischen">
         <button class="knopf haupt" type="submit">Anmelden</button>
-        <a href="/passwort-vergessen">Passwort vergessen?</a>
+        <a class="knopf" href="/passwort-vergessen">Passwort vergessen?</a>
       </div>
     </form>
   </div>`;
