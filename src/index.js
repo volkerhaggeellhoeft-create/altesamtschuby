@@ -34,7 +34,7 @@ async function rechtstext(env, sitzung, titel, absaetze) {
     ${absaetze.map((a) => html`<p>${a}</p>`)}</div>` });
 }
 
-async function bearbeite(request, env) {
+async function bearbeite(request, env, ctx) {
   const url = new URL(request.url);
   const pfad = url.pathname.replace(/\/+$/, '') || '/';
   const m = request.method;
@@ -70,8 +70,9 @@ async function bearbeite(request, env) {
   }
 
   // Newsletter (öffentlich)
-  if (pfad === '/newsletter') return m === 'POST' ? newsletter.newsletterAnmelden(request, env, sitzung) : newsletter.newsletterSeite(request, env, sitzung);
+  if (pfad === '/newsletter') return m === 'POST' ? newsletter.newsletterAnmelden(request, env, sitzung, ctx) : newsletter.newsletterSeite(request, env, sitzung);
   if (pfad === '/newsletter/bestaetigen') return newsletter.newsletterBestaetigen(request, env, sitzung);
+  if (pfad === '/newsletter/abbestellen') return newsletter.newsletterAbbestellen(request, env, sitzung, ctx);
   if (pfad === '/newsletter/abmelden') return newsletter.newsletterAbmelden(request, env, sitzung);
 
   // Registrierung als Bucher (öffentlich)
@@ -175,7 +176,7 @@ export default {
     // Ohne eingetragene BASIS_URL gilt die Adresse, unter der die Seite gerade aufgerufen wird.
     env = { ...env, BASIS_URL: (env.BASIS_URL || new URL(request.url).origin).replace(/\/+$/, '') };
     try {
-      return await bearbeite(request, env);
+      return await bearbeite(request, env, ctx);
     } catch (e) {
       console.error(e);
       return seite({ titel: 'Fehler', umgebung: env.UMGEBUNG, status: 500,

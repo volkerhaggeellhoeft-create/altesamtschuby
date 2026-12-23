@@ -230,6 +230,8 @@ legend h2 { margin-bottom: 8px; }
 .newsletter-kasten { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; border-left: 6px solid var(--gruen); }
 .newsletter-kasten h2 { margin-bottom: 4px; }
 .newsletter-kasten p { margin: 0; }
+.newsletter-wege { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.newsletter-wege a:not(.knopf) { display: inline-flex; align-items: center; min-height: 44px; }
 .fuss .urheber { margin-left: auto; color: #D9DCD5; }
 
 /* ---------- Handy und App ---------- */

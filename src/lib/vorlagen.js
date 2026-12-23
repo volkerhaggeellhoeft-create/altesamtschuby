@@ -248,6 +248,17 @@ export async function vorlage(env, n) {
         absaetze: ['Guten Tag,', 'Sie möchten über neue Veranstaltungen in Schuby informiert werden. Bitte bestätigen Sie Ihre Anmeldung.'],
         knopf: { text: 'Anmeldung bestätigen', url: n.link },
         nach: ['Der Link gilt 48 Stunden. Wenn Sie sich nicht angemeldet haben, ignorieren Sie diese Mail bitte. Ihre Adresse wird dann gelöscht.'] };
+    case 'newsletter_schon_angemeldet':
+      return { betreff: 'Sie sind bereits für den Newsletter angemeldet', titel: 'Sie sind bereits angemeldet',
+        absaetze: ['Guten Tag,', 'diese E-Mail-Adresse wurde gerade noch einmal für den Newsletter eingetragen. Sie ist schon angemeldet, Sie müssen nichts tun. Den Newsletter bekommen Sie weiterhin nur einmal.'],
+        knopf: { text: 'Alle Veranstaltungen ansehen', url: `${basis(env)}/veranstaltungen` },
+        nach: ['Möchten Sie keine Mails mehr bekommen? Dann nutzen Sie den Link „Newsletter abbestellen“ am Ende dieser Mail.'],
+        abmeldeUrl: n.abmeldeUrl };
+    case 'newsletter_abbestellen':
+      return { betreff: 'Newsletter abbestellen', titel: 'Newsletter abbestellen',
+        absaetze: ['Guten Tag,', 'Sie möchten den Newsletter mit neuen Veranstaltungen in Schuby nicht mehr bekommen. Mit diesem Link tragen Sie sich aus. Ihre E-Mail-Adresse wird dann gelöscht.'],
+        knopf: { text: 'Newsletter abbestellen', url: n.link },
+        nach: ['Wenn Sie das nicht waren, ignorieren Sie diese Mail bitte. Es ändert sich dann nichts.'] };
     case 'newsletter_neu':
       return { betreff: n.termine.length === 1 ? `Neu in Schuby: ${n.termine[0].titel}` : `${n.termine.length} neue Veranstaltungen in Schuby`,
         titel: 'Neue Veranstaltungen in Schuby',

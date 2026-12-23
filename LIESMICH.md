@@ -54,7 +54,7 @@ Lokal getestet: Buchung mit Prüfungen (Vergangenheit, Nutzungszeit, Pflichtfeld
 - Versand über Gmail mit App-Passwort (SMTP über TLS, Port 465), siehe `ANLEITUNG-CLOUDFLARE.md`. Code: `src/lib/smtp.js`, `mime.js`, `vorlagen.js`, `mail.js`.
 - Alle Mails im Kacheldesign (HTML und Text), bei Terminen mit Kalenderdatei. Catering-Anfragen mit Antwortadresse der anfragenden Person und Kopie an sie; bei Absage bekommt der Anbieter eine Absage.
 - Fehlgeschlagene Mails landen im Mailausgang (`mail_ausgang`) und werden alle 10 Minuten erneut versucht.
-- Newsletter `/newsletter` mit Bestätigungslink und Ein-Klick-Abmeldung (Adresse wird gelöscht). Täglich eine Sammelmail mit neuen öffentlichen Veranstaltungen.
+- Newsletter `/newsletter` mit Bestätigungslink und Ein-Klick-Abmeldung (Adresse wird gelöscht). Wer keine Newsletter-Mail zur Hand hat, fordert den Link unter `/newsletter/abbestellen` an (Migration `0011_newsletter_abbestellen.sql`). Wer sich noch einmal anmeldet, bekommt eine Mail „Sie sind bereits angemeldet“; die Seite selbst verrät nie, ob eine Adresse angemeldet ist. Dieselbe Mail geht höchstens alle 5 Minuten an dieselbe Adresse. Täglich eine Sammelmail mit neuen öffentlichen Veranstaltungen.
 - Täglich (05:00 UTC): Erinnerung an offene Anfragen, Erinnerung an Termine, Newsletter, Aufräumen (unbestätigte Anmeldungen, alte Mails, abgelaufene Links).
 
 Lokal getestet mit einem Test-Mailserver: Passwort vergessen, Newsletter mit Bestätigung und Abmeldung, neue Anfrage an Gebäudemanager und Bürgermeisterin, Freigabe mit Kalenderdatei, Catering-Anfrage mit Antwortadresse und Kopie, täglicher Lauf, Wiederholung nach Ausfall des Mailservers. Der echte Versand über Gmail lässt sich erst auf Cloudflare prüfen.
