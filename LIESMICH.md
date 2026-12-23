@@ -140,5 +140,6 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 
 - Migration `0012_antragsregeln.sql` (sechs Einträge in `einstellung`), Code: `src/lib/antragsregeln.js`. Änderbar im Pflegetool unter „Einstellungen und Texte“.
 - Pflicht sind immer Name, Anschrift und E-Mail-Adresse. Einstellbar: mindestens eine Telefonnummer, Veranstaltungsgrund, Verein (bei „Nein“ auch Privatpersonen).
+- Adresse schon bekannt: Die Seite antwortet immer gleich, nur die Mail an diese Adresse sagt, was los ist (Konto vorhanden, Antrag in Bearbeitung, Konto ohne Passwort: neuer Link). Noch nicht bestätigt: Angaben werden ersetzt, der Link kommt erneut. Je Adresse höchstens eine Mail in fünf Minuten (Migration `0014_antrag_hinweis.sql`; `0013` gehört zu PR 14).
 - Neue Vereine (nicht in der Liste): erlaubt ja/nein, Entscheidung durch die Bürgermeisterin allein ja/nein. Steht der eingetippte Name schon in der Liste, gilt der Antrag für diesen Verein.
 - Mail an den Ortskulturring, sobald die E-Mail-Adresse des Antragstellers bestätigt ist: Vereinsname, Veranstaltungsgrund, Name, Telefon und E-Mail-Adresse, keine Anschrift. Formular und Datenschutzseite weisen darauf hin. Ohne hinterlegte Adresse geht keine Mail raus.

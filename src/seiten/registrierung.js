@@ -13,10 +13,12 @@ import { html, seite, hinweis, absaetze } from '../lib/html.js';
 import { einstellung, protokollieren } from '../lib/anmeldung.js';
 import { zufall, sha256Hex } from '../lib/sicherheit.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
+import { einmalLinkErzeugen } from './konto.js';
 import { antragsregeln, istNeuerVerein } from '../lib/antragsregeln.js';
 
 const FELDER = ['vorname', 'nachname', 'strasse', 'plz', 'ort', 'telefon_festnetz', 'telefon_handy', 'email', 'verein_id', 'verein_name_frei', 'zweck'];
 const NEUER_VEREIN = 'neu'; // Auswahl „Neuer Verein“ in der Vereinsliste
+const SPERRE = `datetime('now', '-5 minutes')`; // so lange keine weitere Mail an dieselbe Adresse
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ---------- Rauminformationen (nur angemeldet unter /raeume) ----------
@@ -138,17 +140,44 @@ export async function registrierenSeite(request, env, sitzung) {
   return seite({ titel: 'Zugang beantragen', person: sitzung?.person, aktiv: 'registrieren', umgebung: env.UMGEBUNG, inhalt: await formular(env) });
 }
 
-const fertigSeite = (env, sitzung, zusatz = '') => seite({ titel: 'Antrag eingegangen', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
-  <div class="karte schmal"><h1>Bitte bestätigen Sie Ihre E-Mail-Adresse</h1>
-    <p>Vielen Dank. Wir haben Ihnen einen Link geschickt. Erst wenn Sie ihn anklicken, geht Ihr Antrag an die Gemeinde. Der Link gilt 48 Stunden.</p>
+// Bewusst für alle gleich, egal ob die Adresse neu oder schon bekannt ist
+const fertigSeite = (env, sitzung, email, zusatz = '') => seite({ titel: 'Bitte schauen Sie in Ihr Postfach', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
+  <div class="karte schmal"><h1>Bitte schauen Sie in Ihr Postfach</h1>
+    <p>Vielen Dank. Wir haben eine E-Mail an ${email} geschickt.</p>
+    <ul><li><strong>Neuer Antrag:</strong> Klicken Sie in der Mail auf „E-Mail-Adresse bestätigen“. Erst dann geht Ihr Antrag an die Gemeinde. Der Link gilt 48 Stunden.</li>
+      <li><strong>Schon ein Konto oder ein Antrag vorhanden:</strong> Dann steht in der Mail, wie es weitergeht.</li></ul>
+    <p class="leise">Keine Mail bekommen? Bitte sehen Sie auch im Spam-Ordner nach. Nach fünf Minuten können Sie es noch einmal versuchen.</p>
     ${zusatz}</div>` });
 
-export async function registrieren(request, env, sitzung) {
+// Gibt es zur Adresse schon ein Konto oder einen Antrag bei der Gemeinde? Dann geht eine Mail an genau diese Adresse,
+// höchstens alle fünf Minuten. Rückgabe true = bekannt, es wird kein neuer Antrag angelegt.
+async function schonBekannt(env, request, email, ctx) {
+  const person = await env.DB.prepare('SELECT * FROM person WHERE email = ?').bind(email).first();
+  const antrag = person ? null : await env.DB.prepare(`SELECT * FROM registrierung WHERE email = ? AND status IN ('offen', 'angenommen') ORDER BY id DESC`).bind(email).first();
+  const bekannt = person || antrag;
+  if (!bekannt) return false;
+  const frei = await env.DB.prepare(`UPDATE ${person ? 'person' : 'registrierung'} SET hinweis_am = datetime('now')
+    WHERE id = ? AND (hinweis_am IS NULL OR hinweis_am <= ${SPERRE}) RETURNING id`).bind(bekannt.id).first();
+  if (!frei) return true;
+  const nachricht = { an: bekannt.email, person: bekannt };
+  if (person?.status === 'eingeladen') {
+    // Konto ist angelegt, aber noch ohne Passwort: Link zum Festlegen noch einmal schicken
+    nachricht.art = 'erstes_passwort';
+    nachricht.link = await einmalLinkErzeugen(env, request, person.id, 'erstes_passwort');
+  } else {
+    nachricht.art = 'registrierung_schon_bekannt';
+    nachricht.fall = person?.status === 'aktiv' ? 'konto' : antrag?.status === 'offen' ? 'antrag' : 'gesperrt';
+  }
+  ctx.waitUntil(mailSenden(env, nachricht));
+  return true;
+}
+
+export async function registrieren(request, env, sitzung, ctx) {
   const f = await request.formData();
   const w = Object.fromEntries(FELDER.map((k) => [k, String(f.get(k) || '').trim()]));
   w.regeln = f.get('regeln') === '1';
   w.datenschutz = f.get('datenschutz') === '1';
-  if (String(f.get('webseite') || '')) return fertigSeite(env, sitzung); // Falle für Spam-Programme
+  if (String(f.get('webseite') || '')) return fertigSeite(env, sitzung, w.email); // Falle für Spam-Programme
 
   const [regel, liste] = await Promise.all([antragsregeln(env), vereine(env)]);
   const ff = {};
@@ -177,26 +206,33 @@ export async function registrieren(request, env, sitzung) {
 
   // Gibt es schon ein Konto oder einen laufenden Antrag mit dieser Adresse, legen wir keinen zweiten an.
   // Die Antwort ist absichtlich gleich, damit niemand ausprobieren kann, wer registriert ist.
-  const schonDa = await env.DB.prepare(
-    `SELECT 1 FROM person WHERE email = ?1 UNION SELECT 1 FROM registrierung WHERE email = ?1 AND status IN ('offen', 'angenommen')
-      UNION SELECT 1 FROM registrierung WHERE email = ?1 AND status = 'email_offen' AND erstellt_am > datetime('now', '-48 hours')`
-  ).bind(w.email).first();
-  if (schonDa) return fertigSeite(env, sitzung);
+  // Was los ist, steht nur in der Mail an diese Adresse.
+  if (await schonBekannt(env, request, w.email, ctx)) return fertigSeite(env, sitzung, w.email);
 
   const token = zufall(32);
-  const neu = await env.DB.prepare(
-    `INSERT INTO registrierung (vorname, nachname, strasse, plz, ort, telefon_festnetz, telefon_handy, email, verein_id, verein_name_frei, zweck,
-       regeln_bestaetigt_am, datenschutz_bestaetigt_am, email_token_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?) RETURNING id`
-  ).bind(w.vorname, w.nachname, w.strasse, w.plz, w.ort, w.telefon_festnetz, w.telefon_handy, w.email, verein?.id ?? null,
-    verein ? '' : w.verein_name_frei, w.zweck, await sha256Hex(token)).first();
-  await protokollieren(env, null, 'registrierung', neu.id, 'Antrag gestellt (Regeln und Datenschutz bestätigt)');
+  const angaben = [w.vorname, w.nachname, w.strasse, w.plz, w.ort, w.telefon_festnetz, w.telefon_handy, w.email, verein?.id ?? null,
+    verein ? '' : w.verein_name_frei, w.zweck, await sha256Hex(token)];
+  // Noch nicht bestätigt: Die neuen Angaben ersetzen die alten und der Link kommt noch einmal, aber nicht öfter als alle fünf Minuten.
+  const unbestaetigt = await env.DB.prepare(
+    `SELECT id, erstellt_am > ${SPERRE} AS eben FROM registrierung WHERE email = ? AND status = 'email_offen' AND erstellt_am > datetime('now', '-48 hours') ORDER BY id DESC`
+  ).bind(w.email).first();
+  if (unbestaetigt?.eben) return fertigSeite(env, sitzung, w.email);
+  const neu = unbestaetigt
+    ? await env.DB.prepare(
+      `UPDATE registrierung SET vorname = ?, nachname = ?, strasse = ?, plz = ?, ort = ?, telefon_festnetz = ?, telefon_handy = ?, email = ?, verein_id = ?,
+         verein_name_frei = ?, zweck = ?, email_token_hash = ?, regeln_bestaetigt_am = datetime('now'), datenschutz_bestaetigt_am = datetime('now'),
+         erstellt_am = datetime('now') WHERE id = ? RETURNING id`).bind(...angaben, unbestaetigt.id).first()
+    : await env.DB.prepare(
+      `INSERT INTO registrierung (vorname, nachname, strasse, plz, ort, telefon_festnetz, telefon_handy, email, verein_id, verein_name_frei, zweck,
+         email_token_hash, regeln_bestaetigt_am, datenschutz_bestaetigt_am)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now')) RETURNING id`).bind(...angaben).first();
+  await protokollieren(env, null, 'registrierung', neu.id, unbestaetigt ? 'Antrag vor der Bestätigung erneut gestellt' : 'Antrag gestellt (Regeln und Datenschutz bestätigt)');
 
   const link = `${new URL(request.url).origin}/registrieren/bestaetigen?token=${encodeURIComponent(token)}`;
   const verschickt = await mailSenden(env, { an: w.email, art: 'registrierung_bestaetigen', registrierung: w, link });
   const zusatz = !verschickt && env.UMGEBUNG === 'test'
     ? html`<p class="hinweis info">Testsystem: Mailversand noch nicht eingerichtet. Link: <a href="${link}">E-Mail-Adresse bestätigen</a></p>` : '';
-  return fertigSeite(env, sitzung, zusatz);
+  return fertigSeite(env, sitzung, w.email, zusatz);
 }
 
 export async function bestaetigen(request, env, sitzung) {

@@ -71,6 +71,24 @@ export async function vorlage(env, n) {
         absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, 'vielen Dank für Ihren Antrag auf Raumbuchung im Alten Amt Schuby. Bitte bestätigen Sie Ihre E-Mail-Adresse. Erst dann geht Ihr Antrag an die Gemeinde.'],
         knopf: { text: 'E-Mail-Adresse bestätigen', url: n.link },
         nach: ['Der Link gilt 48 Stunden. Wenn Sie keinen Antrag gestellt haben, ignorieren Sie diese Mail bitte.'] };
+    case 'registrierung_schon_bekannt': {
+      const anfang = [`Guten Tag ${name(n.person)},`, 'mit dieser E-Mail-Adresse wurde gerade ein Zugang zur Raumverwaltung Altes Amt Schuby beantragt.'];
+      const ignorieren = 'Wenn Sie das nicht waren, können Sie diese Mail ignorieren. Es ändert sich nichts.';
+      if (n.fall === 'konto') {
+        return { betreff: 'Sie haben bereits einen Zugang', titel: 'Sie haben bereits einen Zugang',
+          absaetze: [...anfang, 'Für diese Adresse gibt es schon ein Konto, deshalb haben wir keinen neuen Antrag angelegt. Melden Sie sich bitte mit Ihrer Zugangskennung oder Ihrer E-Mail-Adresse und Ihrem Passwort an.'],
+          knopf: { text: 'Anmelden', url: `${basis(env)}/anmelden` },
+          nach: [`Passwort vergessen? Hier können Sie ein neues festlegen: ${basis(env)}/passwort-vergessen`, ignorieren] };
+      }
+      if (n.fall === 'antrag') {
+        return { betreff: 'Ihr Antrag liegt der Gemeinde schon vor', titel: 'Ihr Antrag liegt der Gemeinde schon vor',
+          absaetze: [...anfang, 'Für diese Adresse gibt es schon einen Antrag. Die Gemeinde hat noch nicht entschieden. Sie müssen nichts tun und bekommen eine E-Mail, sobald die Entscheidung gefallen ist. Einen zweiten Antrag haben wir nicht angelegt.'],
+          nach: [ignorieren] };
+      }
+      return { betreff: 'Ihr Antrag auf einen Zugang', titel: 'Bitte wenden Sie sich an die Gemeinde',
+        absaetze: [...anfang, 'Diese Adresse ist bei uns schon bekannt, eine Anmeldung ist damit zurzeit aber nicht möglich. Wir haben keinen neuen Antrag angelegt. Bitte wenden Sie sich an die Gemeinde Schuby.'],
+        nach: [ignorieren] };
+    }
     case 'registrierung_neu':
     case 'registrierung_bewertet': {
       const r = n.registrierung;

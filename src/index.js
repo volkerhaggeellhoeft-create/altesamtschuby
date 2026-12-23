@@ -76,7 +76,7 @@ async function bearbeite(request, env, ctx) {
   if (pfad === '/newsletter/abmelden') return newsletter.newsletterAbmelden(request, env, sitzung);
 
   // Registrierung als Bucher (öffentlich)
-  if (pfad === '/registrieren') return m === 'POST' ? registrierung.registrieren(request, env, sitzung) : registrierung.registrierenSeite(request, env, sitzung);
+  if (pfad === '/registrieren') return m === 'POST' ? registrierung.registrieren(request, env, sitzung, ctx) : registrierung.registrierenSeite(request, env, sitzung);
   if (pfad === '/registrieren/bestaetigen') return registrierung.bestaetigen(request, env, sitzung);
   if (pfad === '/app' && m === 'GET') return appSeite(env, sitzung);
   if (pfad === '/impressum') return rechtstext(env, sitzung, 'Impressum', ['Der vollständige Impressumstext wird vor dem Start ergänzt.']);
