@@ -12,6 +12,7 @@
 import { html, seite, hinweis, absaetze } from '../lib/html.js';
 import { einstellung, protokollieren } from '../lib/anmeldung.js';
 import { zufall, sha256Hex } from '../lib/sicherheit.js';
+import { erlaubt, absender, zuVieleAnfragen } from '../lib/begrenzung.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
 import { antragsregeln, istNeuerVerein } from '../lib/antragsregeln.js';
 
@@ -174,6 +175,8 @@ export async function registrieren(request, env, sitzung) {
     return seite({ titel: 'Zugang beantragen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
       inhalt: await formular(env, w, `Bitte prüfen Sie Ihre Angaben (${Object.keys(ff).length} ${Object.keys(ff).length === 1 ? 'Hinweis' : 'Hinweise'}).`, ff) });
   }
+
+  if (!(await erlaubt(env, 'registrieren', absender(request)))) return zuVieleAnfragen(env, 'registrieren', sitzung);
 
   // Gibt es schon ein Konto oder einen laufenden Antrag mit dieser Adresse, legen wir keinen zweiten an.
   // Die Antwort ist absichtlich gleich, damit niemand ausprobieren kann, wer registriert ist.

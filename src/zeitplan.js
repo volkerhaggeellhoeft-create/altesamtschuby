@@ -10,6 +10,7 @@
 // Zeitgesteuerte Aufgaben (Cron): Mailausgang, Erinnerungen, Newsletter, Aufräumen.
 import { einstellung, protokollieren } from './lib/anmeldung.js';
 import { mailSenden, mailVormerken, anRollen, ausgangAbarbeiten, mailKonfiguriert } from './lib/mail.js';
+import { abgelaufeneZaehlerLoeschen } from './lib/begrenzung.js';
 import { jetzt, plusTage } from './lib/zeit.js';
 import { abmeldeLink } from './seiten/newsletter.js';
 
@@ -93,4 +94,5 @@ export async function zeitgesteuert(event, env) {
   }
   const a = await ausgangAbarbeiten(env);
   if (a.gesendet || a.fehler) console.log('Mailausgang:', JSON.stringify(a));
+  await abgelaufeneZaehlerLoeschen(env);
 }

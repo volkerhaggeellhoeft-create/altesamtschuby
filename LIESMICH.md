@@ -29,6 +29,8 @@ Inbetriebnahme: siehe `ANLEITUNG-CLOUDFLARE.md`.
 - Sitzungs-Cookie HttpOnly, Secure, SameSite=Lax; in der Datenbank nur der Hash
 - CSRF-Schutz für alle Formulare im Pflegetool, strenge Content-Security-Policy ohne Inline-Code
 - Sperre nach 5 Fehlversuchen für 15 Minuten; Änderungsprotokoll für alle Stammdaten
+- HTTPS-Pflicht (HSTS, ein Jahr) für alle Seiten (`src/index.js`) und festen Dateien (`public/_headers`); unverschlüsselte Aufrufe werden auf HTTPS umgeleitet
+- Begrenzung massenhafter Anfragen, siehe unten
 - Nichts wird gelöscht, nur deaktiviert
 
 ## Getestet (lokal, 20.12.2026)
@@ -142,3 +144,12 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Pflicht sind immer Name, Anschrift und E-Mail-Adresse. Einstellbar: mindestens eine Telefonnummer, Veranstaltungsgrund, Verein (bei „Nein“ auch Privatpersonen).
 - Neue Vereine (nicht in der Liste): erlaubt ja/nein, Entscheidung durch die Bürgermeisterin allein ja/nein. Steht der eingetippte Name schon in der Liste, gilt der Antrag für diesen Verein.
 - Mail an den Ortskulturring, sobald die E-Mail-Adresse des Antragstellers bestätigt ist: Vereinsname, Veranstaltungsgrund, Name, Telefon und E-Mail-Adresse, keine Anschrift. Formular und Datenschutzseite weisen darauf hin. Ohne hinterlegte Adresse geht keine Mail raus.
+
+## Begrenzung massenhafter Anfragen
+
+- Migration `0013_anfrage_begrenzung.sql` (Tabelle `anfrage_zaehler`), Code und Höchstzahlen: `src/lib/begrenzung.js`.
+- Je Internetadresse: 20 Anmeldeversuche in 15 Minuten, 10 vollständige Zugangsanträge und 10 Anfragen „Passwort vergessen“ je Stunde. Danach erscheint „Zu viele Anfragen“ (Status 429). Bei IPv6 zählt das /64-Netz.
+- Je Konto höchstens 3 Rücksetzmails je Stunde. Die Antwort auf der Seite bleibt dabei gleich, damit niemand erkennt, ob es das Konto gibt.
+- Gespeichert wird nur ein Hash der Internetadresse. Der Zehn-Minuten-Lauf löscht abgelaufene Zähler, sie bestehen also höchstens gut eine Stunde.
+- Fehlt die Tabelle, weil die Migration noch nicht eingespielt ist, wird nicht begrenzt; Anmeldung und Anträge funktionieren weiter.
+- Lokal getestet: alle Grenzen, richtiges Passwort von anderer Adresse, IPv6, Ablauf, Aufräumen, fehlende Tabelle, HSTS auf Seiten, Dateien, Umleitungen und Fehlerseite. Die Umleitung auf HTTPS ist nur am Programm geprüft, nicht auf Cloudflare.

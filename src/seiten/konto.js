@@ -11,6 +11,7 @@
 import { html, seite, hinweis, weiter } from '../lib/html.js';
 import { passwortHashen, passwortPruefen, passwortRegeln, passwortGeleakt, zufall, sha256Hex } from '../lib/sicherheit.js';
 import { einstellung, protokollieren, sitzungStarten, sitzungBeenden } from '../lib/anmeldung.js';
+import { erlaubt, absender, zuVieleAnfragen } from '../lib/begrenzung.js';
 
 const istSicher = (request) => new URL(request.url).protocol === 'https:';
 
@@ -64,6 +65,7 @@ export async function anmeldenSeite(request, env) {
 }
 
 export async function anmelden(request, env) {
+  if (!(await erlaubt(env, 'anmelden', absender(request)))) return zuVieleAnfragen(env, 'anmelden');
   const f = await request.formData();
   const kennung = String(f.get('kennung') || '').trim();
   const passwort = String(f.get('passwort') || '');
@@ -197,11 +199,13 @@ export async function vergessenSeite(request, env, meldung = '') {
 }
 
 export async function vergessenAnfordern(request, env, mailSenden) {
+  if (!(await erlaubt(env, 'vergessen', absender(request)))) return zuVieleAnfragen(env, 'vergessen');
   const f = await request.formData();
   const kennung = String(f.get('kennung') || '').trim();
   const p = await env.DB.prepare(`SELECT * FROM person WHERE (kennung = ? OR email = ?) AND status = 'aktiv'`).bind(kennung, kennung).first();
   let zusatz = '';
-  if (p) {
+  // Ist die Höchstzahl für das Konto erreicht, bleibt die Antwort gleich, damit niemand ausprobieren kann, wer registriert ist.
+  if (p && await erlaubt(env, 'vergessen_konto', p.id)) {
     const link = await einmalLinkErzeugen(env, request, p.id, 'passwort_zuruecksetzen');
     const verschickt = await mailSenden(env, { an: p.email, art: 'passwort_zuruecksetzen', person: p, link });
     // Solange der Mailversand noch nicht eingerichtet ist, zeigt nur das Testsystem den Link an.
