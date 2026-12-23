@@ -9,6 +9,7 @@
  */
 // Newsletter: Anmeldung mit Bestätigungslink (Double-Opt-in), Abbestellen über den Link in jeder Mail
 // oder über die Seite /newsletter/abbestellen, die diesen Link per Mail schickt.
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis } from '../lib/html.js';
 import { zufall, sha256Hex } from '../lib/sicherheit.js';
 import { protokollieren } from '../lib/anmeldung.js';
@@ -29,7 +30,7 @@ const testLink = (env, link, text) => (link && !mailKonfiguriert(env) && env.UMG
 export function newsletterKasten() {
   return html`<section class="karte newsletter-kasten" id="newsletter" aria-labelledby="h-newsletter">
     <div><h2 id="h-newsletter">Nichts verpassen</h2>
-      <p class="leise">Neue öffentliche Veranstaltungen in Schuby einmal am Tag per E-Mail. Abbestellen geht jederzeit.</p></div>
+      <p class="leise">Neue öffentliche Veranstaltungen ${G.in} einmal am Tag per E-Mail. Abbestellen geht jederzeit.</p></div>
     <div class="newsletter-wege"><a class="knopf gross" href="/newsletter">Newsletter abonnieren</a>
       <a href="/newsletter/abbestellen">Newsletter abbestellen</a></div>
   </section>`;
@@ -37,7 +38,7 @@ export function newsletterKasten() {
 
 function formular(email = '', fehler = '', ff = {}) {
   return html`<div class="karte schmal"><h1>Newsletter abonnieren</h1>
-    <p>Sie bekommen einmal am Tag eine E-Mail, wenn neue öffentliche Veranstaltungen in Schuby eingetragen wurden. An Tagen ohne neue Veranstaltungen kommt keine Mail.</p>
+    <p>Sie bekommen einmal am Tag eine E-Mail, wenn neue öffentliche Veranstaltungen ${G.in} eingetragen wurden. An Tagen ohne neue Veranstaltungen kommt keine Mail.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="/newsletter" novalidate>
       <div class="feld"><label for="email">E-Mail-Adresse</label>

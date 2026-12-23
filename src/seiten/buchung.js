@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Raum anfragen (Bucher, Gebäudemanager, Bürgermeisterin) und eigene Termine verwalten.
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../lib/html.js';
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz } from '../lib/zeit.js';
@@ -40,7 +41,7 @@ function formular(sitzung, { raeume, catering, vereine, material }, w, fehler = 
   return html`
   <div class="karte">
     <h1>Raum anfragen</h1>
-    <p class="leise">Jede Anfrage wird vom Gebäudemanagement oder der Bürgermeisterin geprüft. Bis zur Freigabe steht der Termin als „geplant“ in der Übersicht.</p>
+    <p class="leise">Jede Anfrage wird vom Gebäudemanagement oder ${G.bm.dativ} geprüft. Bis zur Freigabe steht der Termin als „geplant“ in der Übersicht.</p>
     ${hinweis('fehler', fehler)}
     ${raeume.length ? '' : hinweis('info', 'Es sind noch keine Räume freigeschaltet. Bitte versuchen Sie es später erneut.')}
     <form method="post" action="/buchen" novalidate>

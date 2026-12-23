@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Kalenderdateien (.ics, RFC 5545) für Termine – für den Download und als Mailanhang.
+import { G } from './gemeinde.js';
 import { alsUtcIcs } from './zeit.js';
 
 const icsText = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -34,7 +35,7 @@ export function icsFuerTermin({ t, g, titel, beschreibung = '', url = '', host =
   const stempel = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const ort = [t.raum_name, g?.bezeichnung, g?.strasse, `${g?.plz || ''} ${g?.ort || ''}`.trim()].filter(Boolean).join(', ');
   const zeilen = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gemeinde Schuby//Raumverwaltung Altes Amt//DE', 'CALSCALE:GREGORIAN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${icsText(G.gemeinde)}//Raumverwaltung ${icsText(G.gebaeude)}//DE`, 'CALSCALE:GREGORIAN',
     `METHOD:${abgesagt ? 'CANCEL' : 'PUBLISH'}`,
     'BEGIN:VEVENT', `UID:${art}-${t.id}@${host}`, `DTSTAMP:${stempel}`, `SEQUENCE:${(Number(t.ics_sequenz) || 0) + (abgesagt ? 1 : 0)}`,
     `DTSTART:${alsUtcIcs(t.datum, t.beginn)}`, ...(t.ende ? [`DTEND:${alsUtcIcs(t.datum, t.ende)}`] : []),

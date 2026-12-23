@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Zeitgesteuerte Aufgaben (Cron): Mailausgang, Erinnerungen, Newsletter, Aufräumen.
+import { gemeindeLaden } from './lib/gemeinde.js';
 import { einstellung, protokollieren } from './lib/anmeldung.js';
 import { mailSenden, mailVormerken, anRollen, ausgangAbarbeiten, mailKonfiguriert } from './lib/mail.js';
 import { jetzt, plusTage } from './lib/zeit.js';
@@ -87,6 +88,7 @@ export async function taeglich(env) {
 }
 
 export async function zeitgesteuert(event, env) {
+  await gemeindeLaden(env);
   if (event.cron === '0 5 * * *') {
     const e = await taeglich(env);
     console.log('Täglicher Lauf:', JSON.stringify(e));

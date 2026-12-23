@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Raumverwaltung Altes Amt Schuby – Einstiegspunkt (Cloudflare Worker)
+import { G, gemeindeLaden } from './lib/gemeinde.js';
 import { html, seite, weiter } from './lib/html.js';
 import { antragsregeln } from './lib/antragsregeln.js';
 import { sitzungLaden, einstellung } from './lib/anmeldung.js';
@@ -26,6 +27,7 @@ import * as verlegung from './seiten/verlegung.js';
 import * as materialSeite from './seiten/material.js';
 import * as statistik from './seiten/statistik.js';
 import { appSeite } from './seiten/app.js';
+import { appManifest, offlineSeite } from './seiten/geraet.js';
 import { zeitgesteuert } from './zeitplan.js';
 
 async function rechtstext(env, sitzung, titel, absaetze) {
@@ -39,6 +41,12 @@ async function bearbeite(request, env, ctx) {
   const url = new URL(request.url);
   const pfad = url.pathname.replace(/\/+$/, '') || '/';
   const m = request.method;
+  await gemeindeLaden(env);
+
+  // Für die Handy-App: ohne Sitzung, mit dem eingestellten Namen
+  if (pfad === '/app.webmanifest' && m === 'GET') return appManifest();
+  if (pfad === '/offline' && m === 'GET') return offlineSeite();
+
   const sitzung = await sitzungLaden(request, env);
 
   // Öffentlich
@@ -81,7 +89,7 @@ async function bearbeite(request, env, ctx) {
   if (pfad === '/app' && m === 'GET') return appSeite(env, sitzung);
   if (pfad === '/impressum') return rechtstext(env, sitzung, 'Impressum', ['Der vollständige Impressumstext wird vor dem Start ergänzt.']);
   if (pfad === '/datenschutz') return rechtstext(env, sitzung, 'Datenschutz', ['Die vollständige Datenschutzerklärung wird vor dem Start ergänzt. Diese Seite lädt keine Inhalte von fremden Servern und setzt nur ein technisch nötiges Anmelde-Cookie.',
-    ...((await antragsregeln(env)).okrMail ? ['Beantragt ein Verein einen Zugang, der noch nicht in der Vereinsliste steht, informieren wir den Ortskulturring Schuby per E-Mail. Die Mail enthält den Namen des Vereins, den Veranstaltungsgrund sowie Name, Telefonnummer und E-Mail-Adresse der antragstellenden Person. Die Anschrift geben wir nicht weiter.'] : [])]);
+    ...((await antragsregeln(env)).okrMail ? [`Beantragt ein Verein einen Zugang, der noch nicht in der Vereinsliste steht, informieren wir ${G.dv.akkusativ} per E-Mail. Die Mail enthält den Namen des Vereins, den Veranstaltungsgrund sowie Name, Telefonnummer und E-Mail-Adresse der antragstellenden Person. Die Anschrift geben wir nicht weiter.`] : [])]);
   if (pfad === '/barrierefreiheit') return rechtstext(env, sitzung, 'Erklärung zur Barrierefreiheit', ['Ziel ist die Konformität mit WCAG 2.1 AA (BITV 2.0). Die vollständige Erklärung wird vor dem Start ergänzt.']);
 
   // Konto

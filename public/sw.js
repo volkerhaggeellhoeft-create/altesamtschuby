@@ -10,7 +10,7 @@
 // Service Worker der Handy-App.
 // Gespeichert werden nur die Offline-Seite und feste Dateien (Gestaltung, Schriften, Wappen).
 // Seiten mit Terminen oder persönlichen Daten werden nie auf dem Gerät abgelegt.
-const SPEICHER = 'altes-amt-2';
+const SPEICHER = 'altes-amt-3';
 const OFFLINE = '/offline';
 const DATEIEN = ['/app.css', '/app.js', '/wappen.png', '/schriften/atkinson-400.woff2', '/schriften/atkinson-700.woff2', '/schriften/fira-condensed-700.woff2'];
 
@@ -26,11 +26,22 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
+// Der Name in der Offline-Seite ist im Pflegetool einstellbar. Deshalb einmal je Start des Service Workers neu holen.
+let offlineAktuell = false;
+function offlineErneuern() {
+  if (offlineAktuell) return Promise.resolve();
+  offlineAktuell = true;
+  return fetch(new Request(OFFLINE, { cache: 'reload' }))
+    .then((a) => (a.ok ? caches.open(SPEICHER).then((c) => c.put(OFFLINE, a)) : null))
+    .catch(() => { offlineAktuell = false; });
+}
+
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   // Seitenaufrufe und Formulare gehen immer ins Netz. Ohne Verbindung erscheint die Offline-Seite.
   if (request.mode === 'navigate') {
     e.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
+    e.waitUntil(offlineErneuern());
     return;
   }
   const url = new URL(request.url);

@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Öffentliche Raumübersicht (ohne Anmeldung): Tag, Woche, Liste. Dazu Termindetails und Kalenderdatei (.ics).
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis } from '../lib/html.js';
 import { sperrEintraege } from '../lib/sperren.js';
 import { terminMaterial, materialText } from '../lib/material.js';
@@ -160,9 +161,9 @@ export async function startseite(request, env, sitzung) {
   const inhalt = html`<div class="start">
   <section class="buehne" aria-labelledby="h-buehne">
     <div class="buehne-text">
-      <span class="etikett"><span class="punkt-gruen" aria-hidden="true"></span>Bürgerhaus der Gemeinde Schuby</span>
-      <h1 id="h-buehne">Was ist los im Alten Amt?</h1>
-      <p>Alle Veranstaltungen und freien Räume auf einen Blick. Vereine aus Schuby buchen nach Anmeldung direkt online.</p>
+      ${G.untertitel ? html`<span class="etikett"><span class="punkt-gruen" aria-hidden="true"></span>${G.untertitel}</span>` : ''}
+      <h1 id="h-buehne">Was ist los ${G.im}?</h1>
+      <p>Alle Veranstaltungen und freien Räume auf einen Blick. Vereine ${G.aus} buchen nach Anmeldung direkt online.</p>
       <div class="zeile">
         ${person?.darf('termin.anfragen') ? html`<a class="knopf haupt gross" href="/buchen">Raum anfragen</a>`
           : person ? '' : html`<a class="knopf haupt gross" href="/registrieren">Raumbuchung beantragen</a>`}

@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Veranstaltungsübersicht (öffentlich) sowie Eintragen, Ändern und Entfernen von Veranstaltungen an anderen Orten.
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis, weiter, verboten, ungueltigesFormular, symbol } from '../lib/html.js';
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz, wochentagKurz, monatKurz, monatLang } from '../lib/zeit.js';
@@ -52,8 +53,8 @@ export async function uebersichtSeite(request, env, sitzung) {
   const feld = (id, label, alleText, optionen, gewaehlt) => html`<div class="wahlfeld"><label for="${id}">${label}</label>
     <select id="${id}" name="${id}" autocomplete="off"><option value="">${alleText}</option>${optionen.map(([k, t]) => html`<option value="${k}" ${k === gewaehlt ? html`selected` : ''}>${t}</option>`)}</select></div>`;
   return seite({ titel: 'Veranstaltungen', person, aktiv: 'veranstaltungen', umgebung: env.UMGEBUNG, inhalt: html`
-    <div class="va-kopf"><div><h1>Veranstaltungen in Schuby</h1>
-      <p>Was Vereine, Kirche und Gemeinde anbieten, im Alten Amt und an allen anderen Orten.</p></div>
+    <div class="va-kopf"><div><h1>Veranstaltungen ${G.in}</h1>
+      <p>Was Vereine, Kirche und Gemeinde anbieten, ${G.im} und an allen anderen Orten.</p></div>
       ${person?.darf('veranstaltung.eintragen') ? html`<a class="knopf haupt" href="/veranstaltungen/neu">Veranstaltung eintragen</a>` : ''}</div>
     ${hinweis('ok', url.searchParams.get('ok'))}
     ${alle.length ? html`<div class="steuerung"><form method="get" action="/veranstaltungen" class="auswahl" data-auswahl>
@@ -133,7 +134,7 @@ function formular(sitzung, vereine, w, { ziel, neu, fehler = '', ff = {} }) {
   };
   return html`<div class="karte schmal-breit">
     <h1>${neu ? 'Veranstaltung eintragen' : 'Veranstaltung ändern'}</h1>
-    <p class="leise">Für Termine außerhalb der Gemeinderäume. Einen Raum im Alten Amt buchen Sie weiter über <a href="/buchen">„Raum anfragen“</a>; öffentliche Raumtermine erscheinen nach der Freigabe von selbst in der Übersicht.</p>
+    <p class="leise">Für Termine außerhalb der Gemeinderäume. Einen Raum ${G.im} buchen Sie weiter über <a href="/buchen">„Raum anfragen“</a>; öffentliche Raumtermine erscheinen nach der Freigabe von selbst in der Übersicht.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="${ziel}" novalidate>
       <input type="hidden" name="csrf" value="${sitzung.csrf}">

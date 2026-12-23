@@ -9,6 +9,7 @@
  */
 // Registrierung als Bucher: Formular, Nutzungsregeln bestätigen, E-Mail bestätigen.
 // Entschieden wird auf der Freigabeseite (Gebäudemanager und Bürgermeisterin).
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis, absaetze } from '../lib/html.js';
 import { einstellung, protokollieren } from '../lib/anmeldung.js';
 import { zufall, sha256Hex } from '../lib/sicherheit.js';
@@ -74,7 +75,7 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
   return html`
   <div class="karte">
     <h1>Zugang beantragen</h1>
-    <p class="leise">${regel.vereinPflicht ? 'Vereine' : 'Vereine und Personen'} aus Schuby können sich hier registrieren, um Räume zu buchen. ${regel.vereinPflicht ? 'Damit können Sie' : 'Vereine können damit'} auch Veranstaltungen an anderen Orten eintragen. Die Gemeinde prüft den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
+    <p class="leise">${regel.vereinPflicht ? 'Vereine' : 'Vereine und Personen'} ${G.aus} können sich hier registrieren, um Räume zu buchen. ${regel.vereinPflicht ? 'Damit können Sie' : 'Vereine können damit'} auch Veranstaltungen an anderen Orten eintragen. Die Gemeinde prüft den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="/registrieren" novalidate>
       <fieldset class="feld"><legend><h2>Ihre Angaben</h2></legend>
@@ -104,8 +105,8 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
           ${feldfehler.verein_id ? html`<span class="fehlertext" id="verein_id-fehler">${feldfehler.verein_id}</span>` : ''}</div>
         ${regel.neuerVereinErlaubt ? html`<div data-neuer-verein>
           ${feld('verein_name_frei', 'Name des neuen Vereins', 'text', { ohneZusatz: true, hilfe: `Nur ausfüllen, wenn Ihr Verein nicht in der Liste steht. ${
-            regel.neuerVereinNurBm ? 'Über neue Vereine entscheidet die Bürgermeisterin.' : 'Neue Vereine werden mit der Zustimmung in die Liste aufgenommen.'}${
-            regel.okrMail ? ' Der Ortskulturring Schuby bekommt dazu eine E-Mail mit dem Namen des Vereins, Ihrem Namen, Ihrer Telefonnummer, Ihrer E-Mail-Adresse und dem Veranstaltungsgrund.' : ''}` })}</div>` : ''}
+            regel.neuerVereinNurBm ? `Über neue Vereine entscheidet ${G.bm.nominativ}.` : 'Neue Vereine werden mit der Zustimmung in die Liste aufgenommen.'}${
+            regel.okrMail ? ` ${G.dv.Nominativ} bekommt dazu eine E-Mail mit dem Namen des Vereins, Ihrem Namen, Ihrer Telefonnummer, Ihrer E-Mail-Adresse und dem Veranstaltungsgrund.` : ''}` })}</div>` : ''}
         <div class="feld"><label for="zweck">Veranstaltungsgrund${regel.grundPflicht ? '' : html` <span class="leise">(freiwillig)</span>`}</label>
           <span class="hilfe" id="zweck-hilfe">Wofür möchten Sie die Räume nutzen oder was möchten Sie veranstalten? Zum Beispiel Vereinssitzung, Chorprobe oder Vortrag.</span>
           <textarea id="zweck" name="zweck" ${regel.grundPflicht ? html`required aria-required="true"` : ''} ${feldfehler.zweck ? html`aria-invalid="true" aria-describedby="zweck-fehler"` : html`aria-describedby="zweck-hilfe"`}>${werte.zweck || ''}</textarea>
@@ -252,9 +253,9 @@ export async function bestaetigen(request, env, sitzung) {
   const nurBm = neuerVerein && regel.neuerVereinNurBm;
   await anRollen(env, nurBm ? ['buergermeister'] : ['gebaeudemanager', 'buergermeister'], { art: 'registrierung_neu', registrierung: r, link: `${new URL(request.url).origin}/freigaben` });
   if (neuerVerein && regel.okrMail && await mailSenden(env, { an: regel.okrMail, art: 'registrierung_neuer_verein', registrierung: r })) {
-    await protokollieren(env, null, 'registrierung', r.id, 'Ortskulturring über neuen Verein informiert');
+    await protokollieren(env, null, 'registrierung', r.id, `${G.dv.name} über neuen Verein informiert`);
   }
   return seite({ titel: 'E-Mail bestätigt', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
     <div class="karte schmal">${hinweis('ok', 'Ihre E-Mail-Adresse ist bestätigt.')}
-      <p>Ihr Antrag liegt jetzt ${nurBm ? '' : 'beim Gebäudemanagement und '}bei der Bürgermeisterin. Sobald entschieden ist, bekommen Sie eine E-Mail. Bei Zustimmung enthält sie Ihre Zugangskennung und einen Link, mit dem Sie Ihr Passwort festlegen.</p></div>` });
+      <p>Ihr Antrag liegt jetzt ${nurBm ? '' : 'beim Gebäudemanagement und '}${G.bm.bei}. Sobald entschieden ist, bekommen Sie eine E-Mail. Bei Zustimmung enthält sie Ihre Zugangskennung und einen Link, mit dem Sie Ihr Passwort festlegen.</p></div>` });
 }
