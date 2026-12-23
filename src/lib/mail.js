@@ -11,6 +11,7 @@
 // Solange kein App-Passwort hinterlegt ist, gibt mailSenden false zurück; die Seiten zeigen im Testsystem
 // die Links dann direkt an. Schlägt ein Versand fehl, kommt die Mail in den Mailausgang und wird
 // zeitgesteuert erneut versucht.
+import { G } from './gemeinde.js';
 import { SmtpVerbindung } from './smtp.js';
 import { mailBauen } from './mime.js';
 import { vorlage, darstellen } from './vorlagen.js';
@@ -30,7 +31,7 @@ export async function mailErzeugen(env, n) {
   const v = await vorlage(env, n);
   const { html, text } = await darstellen(env, v);
   return mailBauen({
-    vonName: await einstellung(env, 'mail_absender_name', 'Altes Amt Schuby'), vonAdresse: env.SMTP_BENUTZER,
+    vonName: await einstellung(env, 'mail_absender_name', G.gebaeudeLang), vonAdresse: env.SMTP_BENUTZER,
     an: n.an, antwortAn: v.antwortAn, betreff: v.betreff, text, html, ics: v.ics,
     icsMethode: v.ics && v.ics.includes('METHOD:CANCEL') ? 'CANCEL' : 'PUBLISH', abmeldeUrl: v.abmeldeUrl,
   });

@@ -9,6 +9,7 @@
  */
 // Mailvorlagen im Kacheldesign der Oberfläche. Jede Vorlage liefert Betreff, Text- und HTML-Fassung,
 // bei Terminen auch die Kalenderdatei.
+import { G } from './gemeinde.js';
 import { esc } from './html.js';
 import { istNeuerVerein } from './antragsregeln.js';
 import { einstellung } from './anmeldung.js';
@@ -26,6 +27,9 @@ async function terminDaten(env, termin) {
   const g = await env.DB.prepare('SELECT * FROM gebaeude WHERE id = ?').bind(t.gebaeude_id).first();
   return { t, g };
 }
+
+// Nur Termine im Hauptgebäude heißen „im Alten Amt“. Bei anderen Gebäuden steht der Ort allein in der Kachel.
+const istHauptgebaeude = (g) => [G.gebaeude, G.gebaeudeLang].includes(g.bezeichnung.trim());
 
 function terminKachel(t, g, { mitKontakt = false, mitOeffentlich = true, mitMaterial = true } = {}) {
   return {
@@ -61,18 +65,18 @@ export async function vorlage(env, n) {
         knopf: { text: 'Neues Passwort festlegen', url: n.link },
         nach: ['Wenn Sie das nicht waren, können Sie diese Mail ignorieren. Ihr Passwort bleibt dann unverändert.'] };
     case 'erstes_passwort':
-      return { betreff: 'Ihr Zugang zur Raumverwaltung Altes Amt', titel: 'Ihr Zugang ist eingerichtet',
-        absaetze: [`Guten Tag ${name(n.person)},`, 'für Sie wurde ein Zugang zur Raumverwaltung Altes Amt Schuby eingerichtet.'],
+      return { betreff: `Ihr Zugang zur Raumverwaltung ${G.gebaeude}`, titel: 'Ihr Zugang ist eingerichtet',
+        absaetze: [`Guten Tag ${name(n.person)},`, `für Sie wurde ein Zugang zur Raumverwaltung ${G.gebaeudeLang} eingerichtet.`],
         kachel: { ueberschrift: 'Ihre Zugangsdaten', zeilen: [['Zugangskennung', n.person.kennung]] },
         knopf: { text: 'Passwort festlegen', url: n.link },
         nach: ['Der Link gilt 48 Stunden und nur einmal. Danach melden Sie sich mit Ihrer Kennung und Ihrem Passwort an.'] };
     case 'registrierung_bestaetigen':
       return { betreff: 'Bitte bestätigen Sie Ihre E-Mail-Adresse', titel: 'E-Mail-Adresse bestätigen',
-        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, 'vielen Dank für Ihren Antrag auf Raumbuchung im Alten Amt Schuby. Bitte bestätigen Sie Ihre E-Mail-Adresse. Erst dann geht Ihr Antrag an die Gemeinde.'],
+        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, `vielen Dank für Ihren Antrag auf Raumbuchung ${G.imLang}. Bitte bestätigen Sie Ihre E-Mail-Adresse. Erst dann geht Ihr Antrag an die Gemeinde.`],
         knopf: { text: 'E-Mail-Adresse bestätigen', url: n.link },
         nach: ['Der Link gilt 48 Stunden. Wenn Sie keinen Antrag gestellt haben, ignorieren Sie diese Mail bitte.'] };
     case 'registrierung_schon_bekannt': {
-      const anfang = [`Guten Tag ${name(n.person)},`, 'mit dieser E-Mail-Adresse wurde gerade ein Zugang zur Raumverwaltung Altes Amt Schuby beantragt.'];
+      const anfang = [`Guten Tag ${name(n.person)},`, `mit dieser E-Mail-Adresse wurde gerade ein Zugang zur Raumverwaltung ${G.gebaeudeLang} beantragt.`];
       const ignorieren = 'Wenn Sie das nicht waren, können Sie diese Mail ignorieren. Es ändert sich nichts.';
       if (n.fall === 'konto') {
         return { betreff: 'Sie haben bereits einen Zugang', titel: 'Sie haben bereits einen Zugang',
@@ -87,7 +91,7 @@ export async function vorlage(env, n) {
           nach: [ignorieren] };
       }
       return { betreff: 'Ihr Antrag auf einen Zugang', titel: 'Bitte wenden Sie sich an die Gemeinde',
-        absaetze: [...anfang, 'Diese Adresse ist bei uns schon bekannt, eine Anmeldung ist damit zurzeit aber nicht möglich. Wir haben keinen neuen Antrag angelegt. Bitte wenden Sie sich an die Gemeinde Schuby.'],
+        absaetze: [...anfang, `Diese Adresse ist bei uns schon bekannt, eine Anmeldung ist damit zurzeit aber nicht möglich. Wir haben keinen neuen Antrag angelegt. Bitte wenden Sie sich an die ${G.gemeinde}.`],
         nach: [ignorieren] };
     }
     case 'registrierung_neu':
@@ -104,24 +108,24 @@ export async function vorlage(env, n) {
     case 'registrierung_neuer_verein': { // an den Ortskulturring, mit Kontaktdaten, bewusst ohne Anschrift
       const r = n.registrierung;
       return { betreff: `Neuer Verein: ${r.verein_name_frei}`, titel: 'Ein neuer Verein beantragt einen Zugang',
-        absaetze: ['Guten Tag,', 'ein Verein, der noch nicht in der Vereinsliste steht, hat einen Zugang zur Raumverwaltung Altes Amt Schuby beantragt.'],
+        absaetze: ['Guten Tag,', `ein Verein, der noch nicht in der Vereinsliste steht, hat einen Zugang zur Raumverwaltung ${G.gebaeudeLang} beantragt.`],
         antwortAn: r.email,
         kachel: { ueberschrift: r.verein_name_frei, zeilen: [['Antrag von', `${r.vorname} ${r.nachname}`],
           ...(r.telefon_festnetz ? [['Festnetz', r.telefon_festnetz]] : []), ...(r.telefon_handy ? [['Handy', r.telefon_handy]] : []), ['E-Mail', r.email],
           ...(r.zweck ? [['Veranstaltungsgrund', r.zweck]] : [])] },
-        nach: ['Über den Antrag entscheidet die Bürgermeisterin. Diese Mail dient nur zur Information, Sie müssen nichts tun. Wenn Sie auf diese Mail antworten, geht die Antwort an die antragstellende Person.'] };
+        nach: [`Über den Antrag entscheidet ${G.bm.nominativ}. Diese Mail dient nur zur Information, Sie müssen nichts tun. Wenn Sie auf diese Mail antworten, geht die Antwort an die antragstellende Person.`] };
     }
     case 'registrierung_angenommen':
       return { betreff: 'Ihre Registrierung ist angenommen', titel: 'Willkommen in der Raumverwaltung',
-        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, 'Ihre Registrierung für die Raumbuchung im Alten Amt Schuby ist angenommen. Ihr Zugang ist angelegt.'],
+        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, `Ihre Registrierung für die Raumbuchung ${G.imLang} ist angenommen. Ihr Zugang ist angelegt.`],
         kachel: { ueberschrift: 'Ihre Zugangsdaten', zeilen: [['Zugangskennung', n.kennung]] },
         knopf: { text: 'Passwort festlegen', url: n.link },
         nach: ['Der Link gilt 48 Stunden und nur einmal. Auf der Seite sehen Sie die Regeln für ein sicheres Passwort.'] };
     case 'registrierung_abgelehnt':
       return { betreff: 'Ihre Registrierung für die Raumbuchung', titel: 'Registrierung nicht angenommen',
-        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, 'leider können wir Ihre Registrierung für die Raumbuchung im Alten Amt Schuby nicht annehmen.'],
+        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, `leider können wir Ihre Registrierung für die Raumbuchung ${G.imLang} nicht annehmen.`],
         kachel: { ueberschrift: 'Begründung', zeilen: [['', n.grund]] },
-        nach: ['Bei Fragen wenden Sie sich bitte an die Gemeinde Schuby.'] };
+        nach: [`Bei Fragen wenden Sie sich bitte an die ${G.gemeinde}.`] };
     case 'anfrage_neu':
     case 'kollision_uebergeben':
     case 'termin_abgesagt': {
@@ -233,7 +237,7 @@ export async function vorlage(env, n) {
     case 'termin_erinnerung': {
       const { t, g } = await terminDaten(env, n.termin);
       return { betreff: `Erinnerung: ${t.titel} am ${datumLang(t.datum)}`, titel: 'Erinnerung an Ihren Termin',
-        absaetze: [`Guten Tag ${name(n.person)},`, 'wir erinnern Sie an Ihren Termin im Alten Amt.'],
+        absaetze: [`Guten Tag ${name(n.person)},`, `wir erinnern Sie an Ihren Termin${istHauptgebaeude(g) ? ` ${G.im}` : ''}.`],
         kachel: terminKachel(t, g), knopf: { text: 'Termin ansehen', url: `${basis(env)}/termin/${t.id}` },
         nach: ['Falls Sie den Raum nicht mehr brauchen, sagen Sie den Termin bitte unter „Meine Termine“ ab.'], ics: terminIcs(env, t, g) };
     }
@@ -253,7 +257,7 @@ export async function vorlage(env, n) {
         titel: absage ? 'Veranstaltung abgesagt' : 'Anfrage für Catering',
         absaetze: [`Guten Tag ${k.name || k.firma},`, absage
           ? 'die Veranstaltung, für die Sie eine Catering-Anfrage erhalten haben, ist abgesagt.'
-          : 'für eine Veranstaltung im Alten Amt Schuby wird Catering angefragt. Bitte nehmen Sie direkt Kontakt mit der anfragenden Person auf, um Umfang und Preis abzusprechen.'],
+          : `für eine Veranstaltung${istHauptgebaeude(g) ? ` ${G.imLang}` : ''} wird Catering angefragt. Bitte nehmen Sie direkt Kontakt mit der anfragenden Person auf, um Umfang und Preis abzusprechen.`],
         kachel, antwortAn: t.kontakt_email, nach: absage ? [] : ['Sie können direkt auf diese Mail antworten. Die Antwort geht an die anfragende Person.'],
         ics: terminIcs(env, t, g, absage) };
     }
@@ -275,7 +279,7 @@ export async function vorlage(env, n) {
         knopf: { text: 'Zur Freigabeseite', url: `${basis(env)}/freigaben` } };
     case 'newsletter_bestaetigen':
       return { betreff: 'Bitte bestätigen Sie Ihre Anmeldung zum Newsletter', titel: 'Newsletter bestätigen',
-        absaetze: ['Guten Tag,', 'Sie möchten über neue Veranstaltungen in Schuby informiert werden. Bitte bestätigen Sie Ihre Anmeldung.'],
+        absaetze: ['Guten Tag,', `Sie möchten über neue Veranstaltungen ${G.in} informiert werden. Bitte bestätigen Sie Ihre Anmeldung.`],
         knopf: { text: 'Anmeldung bestätigen', url: n.link },
         nach: ['Der Link gilt 48 Stunden. Wenn Sie sich nicht angemeldet haben, ignorieren Sie diese Mail bitte. Ihre Adresse wird dann gelöscht.'] };
     case 'newsletter_schon_angemeldet':
@@ -286,12 +290,12 @@ export async function vorlage(env, n) {
         abmeldeUrl: n.abmeldeUrl };
     case 'newsletter_abbestellen':
       return { betreff: 'Newsletter abbestellen', titel: 'Newsletter abbestellen',
-        absaetze: ['Guten Tag,', 'Sie möchten den Newsletter mit neuen Veranstaltungen in Schuby nicht mehr bekommen. Mit diesem Link tragen Sie sich aus. Ihre E-Mail-Adresse wird dann gelöscht.'],
+        absaetze: ['Guten Tag,', `Sie möchten den Newsletter mit neuen Veranstaltungen ${G.in} nicht mehr bekommen. Mit diesem Link tragen Sie sich aus. Ihre E-Mail-Adresse wird dann gelöscht.`],
         knopf: { text: 'Newsletter abbestellen', url: n.link },
         nach: ['Wenn Sie das nicht waren, ignorieren Sie diese Mail bitte. Es ändert sich dann nichts.'] };
     case 'newsletter_neu':
-      return { betreff: n.termine.length === 1 ? `Neu in Schuby: ${n.termine[0].titel}` : `${n.termine.length} neue Veranstaltungen in Schuby`,
-        titel: 'Neue Veranstaltungen in Schuby',
+      return { betreff: n.termine.length === 1 ? `Neu ${G.in}: ${n.termine[0].titel}` : `${n.termine.length} neue Veranstaltungen ${G.in}`,
+        titel: `Neue Veranstaltungen ${G.in}`,
         absaetze: ['Guten Tag,', 'diese Veranstaltungen sind neu in der Veranstaltungsübersicht:'],
         kachel: { ueberschrift: 'Neue Veranstaltungen', zeilen: n.termine.map((t) => [datumLang(t.datum), `${t.beginn} Uhr: ${t.titel}${t.verein_name ? ` (${t.verein_name})` : ''}, ${t.raum_name}`]) },
         knopf: { text: 'Alle Veranstaltungen ansehen', url: `${basis(env)}/veranstaltungen` },
@@ -305,7 +309,7 @@ export async function vorlage(env, n) {
 // ---------- Darstellung ----------
 
 export async function darstellen(env, v) {
-  const anbieter = await einstellung(env, 'impressum_anbieter', 'Gemeinde Schuby');
+  const anbieter = await einstellung(env, 'impressum_anbieter', G.gemeinde);
   const b = basis(env);
   const p = (s) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#141414">${esc(s)}</p>`;
   const kachel = v.kachel ? `
@@ -330,9 +334,9 @@ export async function darstellen(env, v) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:14px;border-top:5px solid #4C7358">
     <tr><td style="padding:22px 28px 8px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        ${b ? `<td style="padding-right:12px"><img src="${esc(b)}/wappen.png" width="40" height="44" alt="Wappen der Gemeinde Schuby" style="display:block"></td>` : ''}
-        <td><div style="font-family:'Fira Sans Condensed',Arial,sans-serif;font-weight:700;font-size:18px;letter-spacing:.02em;text-transform:uppercase;color:#141414">Altes Amt Schuby</div>
-          <div style="font-size:13px;color:#3F4A3F">Raumverwaltung der Gemeinde Schuby</div></td></tr></table>
+        ${b ? `<td style="padding-right:12px"><img src="${esc(b)}/wappen.png" width="40" height="44" alt="Wappen der ${esc(G.gemeinde)}" style="display:block"></td>` : ''}
+        <td><div style="font-family:'Fira Sans Condensed',Arial,sans-serif;font-weight:700;font-size:18px;letter-spacing:.02em;text-transform:uppercase;color:#141414">${esc(G.gebaeudeLang)}</div>
+          <div style="font-size:13px;color:#3F4A3F">Raumverwaltung der ${esc(G.gemeinde)}</div></td></tr></table>
     </td></tr>
     <tr><td style="padding:12px 28px 8px">
       <h1 style="font-family:'Fira Sans Condensed',Arial,sans-serif;font-size:26px;line-height:1.2;margin:0 0 16px;color:#141414">${esc(v.titel)}</h1>
@@ -344,7 +348,7 @@ export async function darstellen(env, v) {
   </table></td></tr></table></body></html>`;
 
   const text = [
-    'ALTES AMT SCHUBY – Raumverwaltung der Gemeinde Schuby', '', v.titel.toUpperCase(), '',
+    `${G.gebaeudeLang.toUpperCase()} – Raumverwaltung der ${G.gemeinde}`, '', v.titel.toUpperCase(), '',
     ...(v.absaetze || []).flatMap((a) => [a, '']),
     ...(v.kachel ? [v.kachel.ueberschrift, ...v.kachel.zeilen.map(([k, w]) => (k ? `${k}: ${w}` : w)), ''] : []),
     ...(v.knopf?.url ? [`${v.knopf.text}: ${v.knopf.url}`, ''] : []),

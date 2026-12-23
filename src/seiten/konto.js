@@ -8,6 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Anmelden, Abmelden, Passwort festlegen oder zurücksetzen, Ersteinrichtung.
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis, weiter } from '../lib/html.js';
 import { passwortHashen, passwortPruefen, passwortRegeln, passwortGeleakt, zufall, sha256Hex } from '../lib/sicherheit.js';
 import { einstellung, protokollieren, sitzungStarten, sitzungBeenden } from '../lib/anmeldung.js';
@@ -44,7 +45,7 @@ function anmeldeFormular(fehler = '', kennung = '') {
   return html`
   <div class="karte schmal">
     <h1>Anmelden</h1>
-    <p class="leise">Für Vereine, Gebäudemanagement, Bürgermeisterin und Verwaltung. Die öffentliche Raumübersicht ist ohne Anmeldung sichtbar.</p>
+    <p class="leise">Für Vereine, Gebäudemanagement, ${G.bm.titel} und Verwaltung. Die öffentliche Raumübersicht ist ohne Anmeldung sichtbar.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="/anmelden">
       <div class="feld"><label for="kennung">Zugangskennung oder E-Mail-Adresse</label>

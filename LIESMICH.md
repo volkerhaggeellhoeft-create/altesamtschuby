@@ -63,9 +63,9 @@ Lokal getestet mit einem Test-Mailserver: Passwort vergessen, Newsletter mit Bes
 
 Die Webseite ist zugleich eine installierbare App (PWA). Dieselbe Datenbank, dieselben Konten und Rechte, kein zweiter Code.
 
-- `public/app.webmanifest`, `public/symbole/` Name, Farben und Symbole der App. Die Symbole stammen aus `public/wappen.png` (208 × 226 Pixel) und sollten neu erzeugt werden, sobald eine größere Originaldatei vorliegt.
+- `src/seiten/geraet.js` erzeugt `/app.webmanifest` (Name, Farben, Symbole der App) und die Offline-Seite `/offline`. Die Symbole liegen in `public/symbole/`. Die Symbole stammen aus `public/wappen.png` (208 × 226 Pixel) und sollten neu erzeugt werden, sobald eine größere Originaldatei vorliegt.
 - `public/app.js` Menüknopf am Handy, Installationsknopf, Anmeldung des Service Workers. `public/sw.js` speichert nur feste Dateien und die Offline-Seite, nie Termine oder angemeldete Seiten. Ändert sich `public/offline.html`, in `sw.js` den Namen `altes-amt-1` hochzählen.
-- Name: Arbeitstitel „Treffpunkt Schuby“, unter dem Symbol „Treffpunkt“. Er steht in `src/lib/html.js` (`APP_NAME`, `APP_KURZNAME`), `public/app.webmanifest` und `public/offline.html`. Das Gebäude heißt weiter „Altes Amt Schuby“.
+- Name: Arbeitstitel „Treffpunkt Schuby“, unter dem Symbol „Treffpunkt“. Beides ist im Pflegetool einstellbar, siehe „Namen und Bezeichnungen“. Das Gebäude heißt weiter „Altes Amt Schuby“.
 - `/app` Anleitung zum Installieren.
 - Start am Handy (erkannt an „Mobi“ in der Browserkennung): Die Übersicht beginnt mit dem heutigen Tag. Steht heute nichts mehr an, zeigt sie den nächsten Tag mit Veranstaltungen (bis 120 Tage voraus) und einen Hinweis. Lag die installierte App über 30 Minuten im Hintergrund, beginnt sie wieder so. Am Computer bleibt es beim heutigen Tag.
 - Gestaltung am Handy (bis 720 Pixel Breite): untere Leiste mit den wichtigsten Zielen je Rolle (`leiste` in `src/lib/html.js`), alles Weitere unter „Mehr“, Datumsleiste und Terminkarten. Am Computer bleibt die Ansicht unverändert.
@@ -125,6 +125,14 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Jede Tabelle als CSV für Excel (Semikolon, Dezimalkomma, UTF-8 mit BOM, Schutz gegen Formeln in Zellen).
 - Menüpunkte „Serientermine“ und „Raumsperren“ heißen im Menü kurz „Serien“ und „Sperren“, damit die Leiste am Computer in eine Zeile passt.
 - Lokal getestet: Zahlen gegen Testdaten, alle CSV-Dateien, Bucher 403, ohne Anmeldung Umleitung, Darstellung Computer und Handy.
+
+## Namen und Bezeichnungen
+
+- Name der Anwendung, Gemeinde, Ort, Hauptgebäude, Amtsbezeichnung (z. B. Bürgermeisterin) und Dachverband der Vereine stehen in der Tabelle `einstellung` (Schlüssel `gemeinde_…`, Migration `0015_gemeinde.sql`) und sind im Pflegetool unter „Einstellungen und Texte“ änderbar. Startwerte sind die für Schuby.
+- Code: `src/lib/gemeinde.js`. `gemeindeLaden` liest die Werte zu Beginn jedes Aufrufs und jedes zeitgesteuerten Laufs, die Texte verwenden `G` (z. B. `G.bm.dativ` für „der Bürgermeisterin“). `G` nur innerhalb von Funktionen lesen, nicht beim Laden eines Moduls.
+- Neue Texte dürfen diese Namen nicht fest enthalten.
+- Wappen und App-Symbole sind noch feste Dateien in `public/`.
+- `scripts/alte-dateien.mjs` löscht vor jedem Veröffentlichen `public/app.webmanifest` und `public/offline.html` aus früheren Versionen. Blieben sie liegen, würden sie die erzeugten Seiten verdecken.
 
 ## Veranstaltungsübersicht
 

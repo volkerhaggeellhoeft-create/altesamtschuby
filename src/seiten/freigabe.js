@@ -10,6 +10,7 @@
 // Freigabeseite für Gebäudemanager und Bürgermeisterin:
 // Terminanfragen freigeben, ablehnen oder bei Kollision an die Bürgermeisterin übergeben,
 // Registrierungen bewerten (Gebäudemanager) und endgültig entscheiden (Bürgermeisterin).
+import { G } from '../lib/gemeinde.js';
 import { html, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../lib/html.js';
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, datumLang, datumKurz } from '../lib/zeit.js';
@@ -53,7 +54,7 @@ async function anfragenBlock(env, sitzung) {
           <p class="leise">${datumLang(t.datum)} · ${t.beginn}–${t.ende} Uhr · ${t.raum_name} (${t.gebaeude_name})</p></div>
         <div class="zeile">
           ${t.oeffentlich ? html`<span class="marke-status">öffentlich</span>` : html`<span class="marke-status">nicht öffentlich</span>`}
-          ${t.an_bm_uebergeben ? html`<span class="marke-status uebergeben">an Bürgermeisterin übergeben</span>` : ''}
+          ${t.an_bm_uebergeben ? html`<span class="marke-status uebergeben">an ${G.bm.titel} übergeben</span>` : ''}
         </div>
       </div>
       <dl class="angaben">
@@ -68,7 +69,7 @@ async function anfragenBlock(env, sitzung) {
         <ul>${t.konflikte.map((k) => html`<li>${k.beginn}–${k.ende} Uhr: ${k.titel}${k.verein_name ? html` (${k.verein_name})` : ''} · ${k.status === 'belegt' ? 'bereits freigegeben' : 'ebenfalls angefragt'}</li>`)}</ul>
         ${belegt ? html`<p>Diese Anfrage kann nur noch abgelehnt werden.</p>` : html`<p>Wird diese Anfrage freigegeben, werden die anderen Anfragen automatisch mit dem Hinweis „${GRUND_VERGEBEN}“ abgelehnt.</p>`}</div>` : ''}
       ${t.materialFehler ? html`<p class="hinweis fehler"><strong>Zusatzmaterial reicht nicht.</strong> ${t.materialFehler} Bitte <a href="/termin/${t.id}/material">das Material ändern</a> oder die Anfrage ablehnen.</p>` : ''}
-      ${bmEntscheidet ? html`<p class="hinweis info">Die Bürgermeisterin entscheidet über diese Anfrage.</p>` : html`
+      ${bmEntscheidet ? html`<p class="hinweis info">${G.bm.Nominativ} entscheidet über diese Anfrage.</p>` : html`
       <form method="post" action="/freigaben/termin/${t.id}">
         <input type="hidden" name="csrf" value="${sitzung.csrf}">
         <div class="feld"><label for="grund-${t.id}">Begründung <span class="leise">(nur bei Ablehnung, wird der anfragenden Person mitgeteilt)</span></label>
@@ -76,7 +77,7 @@ async function anfragenBlock(env, sitzung) {
         <div class="zeile">
           ${belegt || t.materialFehler ? '' : html`<button class="knopf gruen" type="submit" name="aktion" value="freigeben">Freigeben</button>`}
           <button class="knopf" type="submit" name="aktion" value="ablehnen">Ablehnen</button>
-          ${t.konflikte.length && !t.an_bm_uebergeben && !p.darf('kollision.entscheiden') ? html`<button class="knopf" type="submit" name="aktion" value="uebergeben">An Bürgermeisterin übergeben</button>` : ''}
+          ${t.konflikte.length && !t.an_bm_uebergeben && !p.darf('kollision.entscheiden') ? html`<button class="knopf" type="submit" name="aktion" value="uebergeben">An ${G.bm.titel} übergeben</button>` : ''}
         </div>
       </form>`}
     </article>`;
@@ -106,9 +107,9 @@ async function registrierungenBlock(env, sitzung) {
         ${r.zweck ? html`<dt>Veranstaltungsgrund</dt><dd>${r.zweck}</dd>` : ''}
         <dt>Regeln bestätigt</dt><dd>${datumKurz(r.regeln_bestaetigt_am.slice(0, 10))}</dd>
         <dt>Gebäudemanagement</dt><dd>${istNeuerVerein(r) && neuerVereinNurBm && r.gm_entscheidung === 'offen' ? 'entscheidet bei neuen Vereinen nicht mit' : ENTSCHEIDUNG[r.gm_entscheidung]}${r.gm_vorname ? html` (${r.gm_vorname} ${r.gm_nachname})` : ''}${r.gm_grund ? html`: ${r.gm_grund}` : ''}</dd>
-        <dt>Bürgermeisterin</dt><dd>${ENTSCHEIDUNG[r.bm_entscheidung]}</dd>
+        <dt>${G.bm.titel}</dt><dd>${ENTSCHEIDUNG[r.bm_entscheidung]}</dd>
       </dl>
-      ${!istBm && neuerVereinNurBm && istNeuerVerein(r) ? html`<p class="hinweis info">Dieser Verein steht nicht in der Vereinsliste. Über neue Vereine entscheidet die Bürgermeisterin.</p>` : html`
+      ${!istBm && neuerVereinNurBm && istNeuerVerein(r) ? html`<p class="hinweis info">Dieser Verein steht nicht in der Vereinsliste. Über neue Vereine entscheidet ${G.bm.nominativ}.</p>` : html`
       <form method="post" action="/freigaben/registrierung/${r.id}">
         <input type="hidden" name="csrf" value="${sitzung.csrf}">
         <div class="feld"><label for="rgrund-${r.id}">Begründung <span class="leise">(nur bei Ablehnung)</span></label>
@@ -118,7 +119,7 @@ async function registrierungenBlock(env, sitzung) {
           <button class="knopf" type="submit" name="aktion" value="ablehnen">Endgültig ablehnen</button>` : html`
           <button class="knopf gruen" type="submit" name="aktion" value="zustimmen">${r.gm_entscheidung === 'zugestimmt' ? 'Zustimmung bleibt' : 'Zustimmen'}</button>
           <button class="knopf" type="submit" name="aktion" value="ablehnen">Ablehnen</button>`}</div>
-        <p class="hilfe">${istBm ? `Ihre Zustimmung legt das Konto sofort an${istNeuerVerein(r) ? ' und nimmt den Verein in die Vereinsliste auf' : ''}. Eine Ablehnung ist endgültig.` : 'Ihre Bewertung geht an die Bürgermeisterin. Sie entscheidet endgültig.'}</p>
+        <p class="hilfe">${istBm ? `Ihre Zustimmung legt das Konto sofort an${istNeuerVerein(r) ? ' und nimmt den Verein in die Vereinsliste auf' : ''}. Eine Ablehnung ist endgültig.` : `Ihre Bewertung geht an ${G.bm.akkusativ}. ${G.bm.Pronomen} entscheidet endgültig.`}</p>
       </form>`}
     </article>`;
   return html`<section class="karte" aria-labelledby="h-reg">
@@ -166,9 +167,9 @@ export async function terminEntscheiden(request, env, sitzung, idText) {
 
   if (aktion === 'uebergeben') {
     await env.DB.prepare(`UPDATE termin SET an_bm_uebergeben = 1, geaendert_am = datetime('now') WHERE id = ?`).bind(t.id).run();
-    await protokollieren(env, p.id, 'termin', t.id, 'an Bürgermeisterin übergeben');
+    await protokollieren(env, p.id, 'termin', t.id, `an ${G.bm.titel} übergeben`);
     await anRollen(env, ['buergermeister'], { art: 'kollision_uebergeben', termin: t, link: `${origin}/freigaben` });
-    return zurueck('ok', `„${t.titel}“ liegt jetzt bei der Bürgermeisterin.`);
+    return zurueck('ok', `„${t.titel}“ liegt jetzt ${G.bm.bei}.`);
   }
 
   if (aktion !== 'freigeben') return zurueck('fehler', 'Unbekannte Aktion.');
@@ -232,7 +233,7 @@ export async function registrierungEntscheiden(request, env, sitzung, idText) {
 
   // Neuer Verein: je nach Einstellung entscheidet die Bürgermeisterin allein
   if (!p.darf('registrierung.entscheiden') && istNeuerVerein(r) && (await antragsregeln(env)).neuerVereinNurBm) {
-    return zurueck('fehler', 'Über neue Vereine entscheidet die Bürgermeisterin.');
+    return zurueck('fehler', `Über neue Vereine entscheidet ${G.bm.nominativ}.`);
   }
 
   // Gebäudemanager: Bewertung, die Bürgermeisterin entscheidet
@@ -242,14 +243,14 @@ export async function registrierungEntscheiden(request, env, sitzung, idText) {
       .bind(e, aktion === 'ablehnen' ? grund : '', p.id, r.id).run();
     await protokollieren(env, p.id, 'registrierung', r.id, `Gebäudemanagement: ${e}`, null, { grund });
     await anRollen(env, ['buergermeister'], { art: 'registrierung_bewertet', registrierung: { ...r, gm_entscheidung: e }, link: `${new URL(request.url).origin}/freigaben` });
-    return zurueck('ok', `Ihre Bewertung für ${name} ist gespeichert. Die Bürgermeisterin entscheidet endgültig.`);
+    return zurueck('ok', `Ihre Bewertung für ${name} ist gespeichert. ${G.bm.Nominativ} entscheidet endgültig.`);
   }
 
   // Bürgermeisterin: Ablehnung ist endgültig
   if (aktion === 'ablehnen') {
     await env.DB.prepare(`UPDATE registrierung SET status = 'abgelehnt', bm_entscheidung = 'abgelehnt', bm_grund = ?, bm_person_id = ?, bm_am = datetime('now') WHERE id = ?`)
       .bind(grund, p.id, r.id).run();
-    await protokollieren(env, p.id, 'registrierung', r.id, 'Bürgermeisterin: endgültig abgelehnt', null, { grund });
+    await protokollieren(env, p.id, 'registrierung', r.id, `${G.bm.titel}: endgültig abgelehnt`, null, { grund });
     await mailSenden(env, { an: r.email, art: 'registrierung_abgelehnt', registrierung: r, grund });
     return zurueck('ok', `Die Registrierung von ${name} ist endgültig abgelehnt.`);
   }
@@ -274,7 +275,7 @@ export async function registrierungEntscheiden(request, env, sitzung, idText) {
     env.DB.prepare(`UPDATE registrierung SET status = 'angenommen', bm_entscheidung = 'zugestimmt', bm_person_id = ?, bm_am = datetime('now'), person_id = ? WHERE id = ?`)
       .bind(p.id, neu.id, r.id),
   ]);
-  await protokollieren(env, p.id, 'registrierung', r.id, 'Bürgermeisterin: zugestimmt, Konto angelegt', null, { person_id: neu.id, kennung });
+  await protokollieren(env, p.id, 'registrierung', r.id, `${G.bm.titel}: zugestimmt, Konto angelegt`, null, { person_id: neu.id, kennung });
   const link = await einmalLinkErzeugen(env, request, neu.id, 'erstes_passwort');
   const verschickt = await mailSenden(env, { an: r.email, art: 'registrierung_angenommen', registrierung: r, kennung, link });
   const meldung = verschickt

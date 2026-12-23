@@ -9,6 +9,7 @@
  */
 // Pflegetool: Erfassungsmodule für Gebäude, Räume, Vereine, Ansprechpersonen, Personen und Kontakte,
 // dazu Einstellungen und Änderungsprotokoll. Nur mit dem jeweiligen Recht erreichbar.
+import { G, GEMEINDE_FELDER, GEMEINDE_SCHLUESSEL, gemeindeLaden, gemeindePruefen } from '../lib/gemeinde.js';
 import { html, roh, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../lib/html.js';
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { kennungErzeugen, einmalLinkErzeugen } from './konto.js';
@@ -72,7 +73,7 @@ export const MODULE = {
   },
   vereine: {
     tabelle: 'verein', titel: 'Vereine', einzahl: 'Verein', recht: 'pflege.vereine', ordnung: 'name',
-    beschreibung: 'Vereine aus Schuby mit Ansprechpersonen',
+    get beschreibung() { return `Vereine ${G.aus} mit Ansprechpersonen`; },
     felder: [{ name: 'name', label: 'Name', pflicht: true }, ...ADRESSE,
       { name: 'telefon', label: 'Telefon', typ: 'telefon' }, { name: 'email', label: 'E-Mail', typ: 'email' },
       { name: 'website', label: 'Webseite' }],
@@ -106,8 +107,8 @@ export const MODULE = {
   },
 };
 
-const ROLLEN_AUSWAHL = [
-  ['administrator', 'Administrator'], ['gebaeudemanager', 'Gebäudemanager'], ['buergermeister', 'Bürgermeisterin'], ['bucher', 'Bucher'],
+const rollenAuswahl = () => [
+  ['administrator', 'Administrator'], ['gebaeudemanager', 'Gebäudemanager'], ['buergermeister', G.bm.titel], ['bucher', 'Bucher'],
 ];
 
 const PERSON_FELDER = [
@@ -178,7 +179,7 @@ export async function uebersicht(request, env, sitzung) {
   const p = sitzung.person;
   const kacheln = Object.entries(MODULE).filter(([, m]) => !m.versteckt && p.darf(m.recht))
     .map(([k, m]) => html`<a class="kachel" href="/pflege/${k}"><strong>${m.titel}</strong><span>${m.beschreibung}</span></a>`);
-  if (p.darf('pflege.personen')) kacheln.push(html`<a class="kachel" href="/pflege/personen"><strong>Personen und Rollen</strong><span>Administrator, Gebäudemanager, Bürgermeisterin, Bucher</span></a>`);
+  if (p.darf('pflege.personen')) kacheln.push(html`<a class="kachel" href="/pflege/personen"><strong>Personen und Rollen</strong><span>Administrator, Gebäudemanager, ${G.bm.titel}, Bucher</span></a>`);
   if (p.darf('pflege.einstellungen')) kacheln.push(html`<a class="kachel" href="/pflege/einstellungen"><strong>Einstellungen und Texte</strong><span>Regeln für Zugangsanträge, Nutzungsregeln, Fristen</span></a>`);
   if (p.darf('protokoll.lesen')) kacheln.push(html`<a class="kachel" href="/pflege/protokoll"><strong>Änderungsprotokoll</strong><span>Wer hat wann was geändert</span></a>`);
   if (!kacheln.length) return verboten(env, sitzung);
@@ -334,7 +335,7 @@ async function personFormular(env, sitzung, datensatz, rollen, fehler = {}, allg
         ${csrfFeld(sitzung)}
         <div class="raster">${felder}</div>
         <fieldset class="feld"><legend><strong>Rollen</strong></legend>
-          ${ROLLEN_AUSWAHL.map(([k, t]) => html`<label class="haken"><input type="checkbox" name="rolle" value="${k}" ${rollen.includes(k) ? roh('checked') : ''}> ${t}</label>`)}
+          ${rollenAuswahl().map(([k, t]) => html`<label class="haken"><input type="checkbox" name="rolle" value="${k}" ${rollen.includes(k) ? roh('checked') : ''}> ${t}</label>`)}
         </fieldset>
         <div class="zeile"><button class="knopf haupt" type="submit">Speichern</button><a class="knopf" href="/pflege/personen">Abbrechen</a></div>
       </form>
@@ -371,7 +372,7 @@ export async function personBearbeiten(request, env, sitzung, idText) {
   const form = await request.formData();
   if (!csrfPruefen(form, sitzung)) return ungueltigesFormular(env, sitzung);
   const { werte, fehler } = werteLesen(PERSON_FELDER, form);
-  const rollen = form.getAll('rolle').map(String).filter((r) => ROLLEN_AUSWAHL.some(([k]) => k === r));
+  const rollen = form.getAll('rolle').map(String).filter((r) => rollenAuswahl().some(([k]) => k === r));
   if (!rollen.length) fehler.rolle = 'Bitte mindestens eine Rolle wählen.';
   if (id && bisherigeRollen.includes('administrator') && !rollen.includes('administrator') && (await anzahlAdmins(env, id)) === 0) {
     return personFormular(env, sitzung, { ...datensatz, ...werte }, rollen, {}, 'Es muss mindestens ein aktiver Administrator bleiben.');
@@ -445,17 +446,39 @@ export async function personStatus(request, env, sitzung, idText) {
 
 // ---------- Einstellungen und Texte ----------
 
+// Beschreibungen, in denen einstellbare Bezeichnungen vorkommen (sonst gilt der Text aus der Datenbank)
+const beschreibungVon = (e) => ({
+  antrag_neuer_verein_nur_bm: `Über neue Vereine entscheidet ${G.bm.nominativ} allein, ohne Bewertung durch den Gebäudemanager`,
+  antrag_neuer_verein_mail: `E-Mail-Adresse für die Information über neue Vereine, zurzeit an ${G.dv.akkusativ} (leer = keine Mail)`,
+  material_tagesliste: `Morgens Liste des bereitzustellenden Zusatzmaterials an Gebäudemanager und ${G.bm.titel} (1 = ja, 0 = nein)`,
+}[e.schluessel] || e.beschreibung || e.schluessel);
+
+function gemeindeFeld(f, wert, fehler) {
+  const id = `e-${f.name}`, beschrieben = [f.hilfe ? `${id}-hilfe` : '', fehler ? `${id}-fehler` : ''].filter(Boolean).join(' ');
+  const attr = html`id="${id}" name="${f.name}" ${f.pflicht ? roh('required') : ''} ${beschrieben ? html`aria-describedby="${beschrieben}"` : ''} ${fehler ? roh('aria-invalid="true"') : ''}`;
+  return html`${f.gruppe ? html`<h3>${f.gruppe}</h3>` : ''}<div class="feld"><label for="${id}">${f.label}</label>
+    ${f.auswahl
+      ? html`<select ${attr}>${f.auswahl.map((a) => html`<option value="${a}" ${a === wert ? roh('selected') : ''}>${a}</option>`)}</select>`
+      : html`<input ${attr} type="text" maxlength="${f.max}" value="${wert}">`}
+    ${f.hilfe ? html`<span class="hilfe" id="${id}-hilfe">${f.hilfe}</span>` : ''}${fehler ? html`<span class="hilfe fehlertext" id="${id}-fehler">${fehler}</span>` : ''}</div>`;
+}
+
 export async function einstellungen(request, env, sitzung) {
   if (!sitzung.person.darf('pflege.einstellungen')) return verboten(env, sitzung);
-  let meldung = '', fehler = '';
+  let meldung = '', fehler = '', eingabe = {}, feldfehler = {};
   if (request.method === 'POST') {
     const form = await request.formData();
     if (!csrfPruefen(form, sitzung)) return ungueltigesFormular(env, sitzung);
     const okrMail = String(form.get(REGEL_MAIL) || '').trim();
     if (okrMail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(okrMail)) {
       form.delete(REGEL_MAIL);
-      fehler = `„${okrMail}“ ist keine gültige E-Mail-Adresse. Die Adresse des Ortskulturrings wurde nicht geändert.`;
+      fehler = `„${okrMail}“ ist keine gültige E-Mail-Adresse. Die Adresse des Dachverbands wurde nicht geändert.`;
     }
+    // Namen und Bezeichnungen: nur vollständig gültig übernehmen, sonst bleiben alle wie bisher
+    ({ werte: eingabe, fehler: feldfehler } = gemeindePruefen(form));
+    const gueltig = !Object.keys(feldfehler).length;
+    for (const [k, w] of Object.entries(eingabe)) { if (gueltig) form.set(k, w); else form.delete(k); }
+    if (!gueltig) fehler = [fehler, 'Die Namen und Bezeichnungen wurden nicht geändert. Bitte prüfen Sie die markierten Felder.'].filter(Boolean).join(' ');
     const alt = (await env.DB.prepare('SELECT schluessel, wert FROM einstellung').all()).results;
     const aenderungen = alt.filter((e) => form.has(e.schluessel) && String(form.get(e.schluessel)).trim() !== e.wert);
     for (const e of aenderungen) {
@@ -463,23 +486,33 @@ export async function einstellungen(request, env, sitzung) {
       await env.DB.prepare('UPDATE einstellung SET wert = ? WHERE schluessel = ?').bind(neu, e.schluessel).run();
       await protokollieren(env, sitzung.person.id, 'einstellung', null, `geändert: ${e.schluessel}`, { wert: e.wert }, { wert: neu });
     }
-    meldung = aenderungen.length ? `${aenderungen.length} Einstellung(en) gespeichert.` : 'Keine Änderungen.';
+    if (aenderungen.some((e) => GEMEINDE_SCHLUESSEL.includes(e.schluessel))) {
+      await gemeindeLaden(env);
+      // Der Name der Rolle erscheint in der Liste „Personen und Rollen“
+      await env.DB.prepare(`UPDATE rolle SET bezeichnung = ? WHERE schluessel = 'buergermeister'`).bind(G.bm.titel).run();
+    }
+    if (gueltig) eingabe = {};
+    meldung = aenderungen.length ? `${aenderungen.length} Einstellung(en) gespeichert.` : fehler ? '' : 'Keine Änderungen.';
   }
   const alle = (await env.DB.prepare('SELECT * FROM einstellung ORDER BY schluessel').all()).results;
-  const liste = alle.filter((e) => !REGEL_SCHLUESSEL.includes(e.schluessel));
+  const liste = alle.filter((e) => !REGEL_SCHLUESSEL.includes(e.schluessel) && !GEMEINDE_SCHLUESSEL.includes(e.schluessel));
+  const gemeinde = GEMEINDE_FELDER.map((f) => [f, alle.find((e) => e.schluessel === f.name)]).filter(([, e]) => e);
   const regeln = REGEL_SCHLUESSEL.map((k) => alle.find((e) => e.schluessel === k)).filter(Boolean);
   return seite({ titel: 'Einstellungen und Texte', person: sitzung.person, aktiv: 'pflege', umgebung: env.UMGEBUNG, inhalt: html`
     <p><a href="/pflege">← Pflegetool</a></p><h1>Einstellungen und Texte</h1>${hinweis('fehler', fehler)}${hinweis('ok', meldung)}
-    <form method="post" action="/pflege/einstellungen" class="karte">${csrfFeld(sitzung)}
+    <form method="post" action="/pflege/einstellungen" class="karte" novalidate>${csrfFeld(sitzung)}
+      ${gemeinde.length ? html`<h2>Namen und Bezeichnungen</h2>
+      <p class="leise">Diese Angaben erscheinen auf allen Seiten, in den Mails und in der Handy-App.</p>
+      ${gemeinde.map(([f, e]) => gemeindeFeld(f, eingabe[f.name] ?? e.wert, feldfehler[f.name]))}` : ''}
       <h2>Regeln für „Zugang beantragen“</h2>
       <p class="leise">Name, Anschrift und E-Mail-Adresse sind immer Pflicht. An die E-Mail-Adresse gehen der Bestätigungslink und die Zugangsdaten.</p>
-      ${regeln.map((e) => html`<div class="feld"><label for="e-${e.schluessel}">${e.beschreibung}</label>
+      ${regeln.map((e) => html`<div class="feld"><label for="e-${e.schluessel}">${beschreibungVon(e)}</label>
         ${e.schluessel === REGEL_MAIL
           ? html`<input id="e-${e.schluessel}" name="${e.schluessel}" type="email" value="${e.wert}">`
           : html`<select id="e-${e.schluessel}" name="${e.schluessel}">
             <option value="1" ${e.wert === '1' ? roh('selected') : ''}>Ja</option><option value="0" ${e.wert === '1' ? '' : roh('selected')}>Nein</option></select>`}</div>`)}
       <h2>Weitere Einstellungen und Texte</h2>
-      ${liste.map((e) => html`<div class="feld"><label for="e-${e.schluessel}">${e.beschreibung || e.schluessel}</label>
+      ${liste.map((e) => html`<div class="feld"><label for="e-${e.schluessel}">${beschreibungVon(e)}</label>
         ${e.wert.length > 40 || ['nutzungsregeln', 'rauminformationen'].includes(e.schluessel)
           ? html`<textarea id="e-${e.schluessel}" name="${e.schluessel}">${e.wert}</textarea>`
           : html`<input id="e-${e.schluessel}" name="${e.schluessel}" type="text" value="${e.wert}">`}</div>`)}
