@@ -14,6 +14,7 @@ import { jetzt, istDatum, istUhrzeit, plusTage, datumLang, datumKurz } from '../
 import { konflikte, STATUS_TEXT } from '../lib/termine.js';
 import { sperrenFuer } from '../lib/sperren.js';
 import { materialAlle, materialFelder, auswahlLesen, auswahlPruefen, verfuegbarkeit, materialSpeichern } from '../lib/material.js';
+import { eigeneVeranstaltungen, darfBearbeiten } from '../lib/veranstaltungen.js';
 import { anRollen, mailSenden } from '../lib/mail.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -177,6 +178,7 @@ export async function meineTermine(request, env, sitzung) {
        FROM termin t JOIN raum r ON r.id = t.raum_id JOIN gebaeude g ON g.id = r.gebaeude_id
       WHERE t.bucher_id = ? AND t.datum >= ? ORDER BY t.datum, t.beginn`
   ).bind(sitzung.person.id, plusTage(heute, -90)).all()).results;
+  const veranstaltungen = await eigeneVeranstaltungen(env, sitzung.person);
   const kommend = liste.filter((t) => t.datum >= heute);
   const vergangen = liste.filter((t) => t.datum < heute).reverse();
   const zeile = (t, absagbar) => html`
@@ -200,6 +202,15 @@ export async function meineTermine(request, env, sitzung) {
       ${hinweis('ok', url.searchParams.get('ok'))}${hinweis('fehler', url.searchParams.get('fehler'))}
       ${kommend.length ? tabelle(kommend, true) : html`<p>Sie haben keine kommenden Termine.</p>`}
     </div>
+    ${sitzung.person.darf('veranstaltung.eintragen') ? html`<div class="karte">
+      <div class="zeile zwischen"><h2>Veranstaltungen an anderen Orten</h2><a class="knopf" href="/veranstaltungen/neu">Veranstaltung eintragen</a></div>
+      ${veranstaltungen.length ? html`<div class="tabelle-rahmen handy-karten"><table>
+        <thead><tr><th scope="col">Datum</th><th scope="col">Veranstaltung</th><th scope="col">Ort</th><th scope="col"><span class="nur-vorlesen">Aktion</span></th></tr></thead>
+        <tbody>${veranstaltungen.map((x) => html`<tr><td>${datumKurz(x.datum)}<br><span class="leise">${x.beginn}${x.ende ? `–${x.ende}` : ''} Uhr</span></td>
+          <td><a href="/veranstaltung/${x.id}">${x.titel}</a><br><span class="leise">${x.verein_name}</span></td><td>${x.ort}</td>
+          <td>${darfBearbeiten(x, sitzung.person) ? html`<div class="zeile"><a class="knopf klein" href="/veranstaltung/${x.id}/aendern" aria-label="${x.titel} am ${datumKurz(x.datum)} ändern">Ändern</a>
+            <a class="knopf klein" href="/veranstaltung/${x.id}/entfernen" aria-label="${x.titel} am ${datumKurz(x.datum)} entfernen">Entfernen</a></div>` : ''}</td></tr>`)}</tbody></table></div>`
+        : html`<p>Zurzeit ist nichts eingetragen.</p>`}</div>` : ''}
     ${vergangen.length ? html`<div class="karte"><h2>Vergangene Termine (90 Tage)</h2>${tabelle(vergangen, false)}</div>` : ''}` });
 }
 

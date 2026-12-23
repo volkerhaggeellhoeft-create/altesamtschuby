@@ -269,7 +269,7 @@ legend h2 { margin-bottom: 8px; }
   /* Untere Leiste */
   .js .leiste { display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--linie-zart);
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
-  .leiste a, .leiste button { flex: 1 1 0; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  .leiste a, .leiste button { flex: 1 1 auto; padding: 0 2px; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     border: 0; border-radius: 16px; background: none; color: var(--leise); font: inherit; font-size: 13px; line-height: 1.2; text-decoration: none; cursor: pointer; }
   .leiste a[aria-current="page"], .leiste button[aria-expanded="true"] { color: var(--gruen-text); font-weight: 700; background: var(--gruen-zart); }
 
@@ -367,6 +367,42 @@ legend h2 { margin-bottom: 8px; }
   .handy-karten td:empty { display: none; }
 }
 @media (max-width: 380px) { .datumswahl { flex-wrap: wrap; } .steuerung .zeitraum { flex-basis: 100%; } }
+
+/* Veranstaltungsübersicht */
+.va-kopf { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+.va-kopf h1 { margin-bottom: 6px; }
+.va-kopf p { margin: 0; color: var(--leise); }
+.va-monat { font-size: 24px; margin: 28px 0 12px; }
+.va-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.va { display: flex; gap: 20px; align-items: center; background: var(--karte); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 16px 20px; color: var(--tinte); text-decoration: none; }
+.va:hover { color: var(--tinte); }
+.va:hover .va-text > strong { text-decoration: underline; }
+.va .kalenderblatt { width: 64px; height: 64px; }
+.va .kalenderblatt strong { font-size: 24px; }
+.va-text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.va-text > strong { display: block; font-size: 21px; line-height: 1.25; }
+.va-text > span { display: block; }
+.va-ort { flex: 0 0 min(330px, 35%); display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
+.va-ort > span { min-width: 0; }
+.va-ort svg { flex: none; width: 20px; height: 20px; color: var(--gruen-text); margin-top: 3px; }
+.va-ort b, .va-ort .leise { display: block; }
+.mehrzeilig { white-space: pre-line; }
+/* Angemeldet hat das Menü mehr Punkte: etwas enger, damit es am Computer in eine Zeile passt */
+@media (min-width: 721px) { .navi:has(.wer) a { font-size: 16px; padding: 10px 7px; } }
+@media (max-width: 720px) {
+  .va-kopf { margin-bottom: 14px; }
+  .va-kopf h1 { margin: 0; }
+  .va-kopf p { display: none; }
+  .va-kopf .knopf { width: 100%; justify-content: center; }
+  .va-monat { font-size: 20px; margin: 16px 0 10px; }
+  .va-liste { gap: 10px; }
+  .va { flex-wrap: wrap; gap: 6px 14px; align-items: flex-start; border-radius: 20px; padding: 14px; box-shadow: var(--schatten); }
+  .va .kalenderblatt { width: 52px; height: 56px; }
+  .va .kalenderblatt strong { font-size: 21px; }
+  .va-text { flex-basis: calc(100% - 66px); font-size: 16px; }
+  .va-text > strong { font-size: 19px; }
+  .va-ort { flex: 0 0 calc(100% - 66px); margin-left: 66px; font-size: 16px; }
+}
 
 /* Serientermine */
 .serie-symbol { font-weight: 700; color: var(--gruen-text); }

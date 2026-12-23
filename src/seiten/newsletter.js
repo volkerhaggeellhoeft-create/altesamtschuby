@@ -18,14 +18,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function newsletterKasten() {
   return html`<section class="karte newsletter-kasten" id="newsletter" aria-labelledby="h-newsletter">
     <div><h2 id="h-newsletter">Nichts verpassen</h2>
-      <p class="leise">Neue öffentliche Veranstaltungen im Alten Amt einmal am Tag per E-Mail. Abbestellen geht jederzeit mit einem Klick.</p></div>
+      <p class="leise">Neue öffentliche Veranstaltungen in Schuby einmal am Tag per E-Mail. Abbestellen geht jederzeit mit einem Klick.</p></div>
     <a class="knopf gross" href="/newsletter">Newsletter abonnieren</a>
   </section>`;
 }
 
 function formular(email = '', fehler = '', ff = {}) {
   return html`<div class="karte schmal"><h1>Newsletter abonnieren</h1>
-    <p>Sie bekommen einmal am Tag eine E-Mail, wenn neue öffentliche Veranstaltungen im Alten Amt eingetragen wurden. An Tagen ohne neue Veranstaltungen kommt keine Mail.</p>
+    <p>Sie bekommen einmal am Tag eine E-Mail, wenn neue öffentliche Veranstaltungen in Schuby eingetragen wurden. An Tagen ohne neue Veranstaltungen kommt keine Mail.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="/newsletter" novalidate>
       <div class="feld"><label for="email">E-Mail-Adresse</label>
@@ -88,7 +88,7 @@ export async function newsletterBestaetigen(request, env, sitzung) {
   return seite({ titel: 'Newsletter', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
     <div class="karte schmal">${hinweis('ok', 'Ihre Anmeldung zum Newsletter ist bestätigt.')}
       <p>Sie hören von uns, sobald neue Veranstaltungen eingetragen sind. Jede Mail enthält einen Link zum Abbestellen.</p>
-      <a class="knopf" href="/">Zu den Veranstaltungen</a></div>` });
+      <a class="knopf" href="/veranstaltungen">Zu den Veranstaltungen</a></div>` });
 }
 
 // Abmelden: GET zeigt eine Bestätigung (damit Link-Vorschauen nicht versehentlich abmelden),
@@ -105,7 +105,7 @@ export async function newsletterAbmelden(request, env, sitzung) {
   const n = /^\d+$/.test(id) && schluessel
     ? await env.DB.prepare('SELECT * FROM newsletter WHERE id = ? AND abmelde_schluessel = ?').bind(Number(id), schluessel).first() : null;
   const fertig = () => seite({ titel: 'Newsletter abbestellt', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
-    <div class="karte schmal">${hinweis('ok', 'Der Newsletter ist abbestellt. Ihre E-Mail-Adresse ist gelöscht.')}<a class="knopf" href="/">Zu den Veranstaltungen</a></div>` });
+    <div class="karte schmal">${hinweis('ok', 'Der Newsletter ist abbestellt. Ihre E-Mail-Adresse ist gelöscht.')}<a class="knopf" href="/veranstaltungen">Zu den Veranstaltungen</a></div>` });
   if (request.method === 'POST') {
     if (n) {
       await env.DB.prepare('DELETE FROM newsletter WHERE id = ?').bind(n.id).run();

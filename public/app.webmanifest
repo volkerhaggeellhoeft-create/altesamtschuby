@@ -3,7 +3,7 @@
   "id": "/",
   "name": "Altes Amt Schuby",
   "short_name": "Altes Amt",
-  "description": "Veranstaltungen und Räume im Alten Amt Schuby ansehen, anfragen und freigeben.",
+  "description": "Veranstaltungen in Schuby und Räume im Alten Amt ansehen, anfragen und freigeben.",
   "lang": "de",
   "start_url": "/",
   "scope": "/",
@@ -16,7 +16,7 @@
     { "src": "/symbole/app-maskierbar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Veranstaltungen als Liste", "url": "/?ansicht=liste" },
+    { "name": "Veranstaltungen", "url": "/veranstaltungen" },
     { "name": "Raum anfragen", "url": "/buchen" }
   ]
 }
