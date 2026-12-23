@@ -17,6 +17,7 @@ import * as registrierung from './seiten/registrierung.js';
 import * as buchung from './seiten/buchung.js';
 import * as freigabe from './seiten/freigabe.js';
 import * as uebersicht from './seiten/uebersicht.js';
+import * as veranstaltungen from './seiten/veranstaltungen.js';
 import * as newsletter from './seiten/newsletter.js';
 import * as serien from './seiten/serien.js';
 import * as sperren from './seiten/sperren.js';
@@ -56,6 +57,16 @@ async function bearbeite(request, env) {
   if (terminPfad && m === 'GET') {
     const fehlt = () => nichtGefunden(env, sitzung);
     return terminPfad[2] ? uebersicht.terminIcs(request, env, sitzung, terminPfad[1], fehlt) : uebersicht.terminSeite(request, env, sitzung, terminPfad[1], fehlt);
+  }
+
+  // Veranstaltungsübersicht (öffentlich), Eintragen und Bearbeiten nur angemeldet
+  if (pfad === '/veranstaltungen' && m === 'GET') return veranstaltungen.uebersichtSeite(request, env, sitzung);
+  if (pfad === '/veranstaltungen/neu') return sitzung ? veranstaltungen.neu(request, env, sitzung) : weiter('/anmelden');
+  const va = pfad.match(/^\/veranstaltung\/(\d+)(?:\/(kalender\.ics|aendern|entfernen))?$/);
+  if (va) {
+    const fehlt = () => nichtGefunden(env, sitzung);
+    if (va[2] === 'aendern' || va[2] === 'entfernen') return sitzung ? veranstaltungen[va[2]](request, env, sitzung, va[1], fehlt) : weiter('/anmelden');
+    if (m === 'GET') return va[2] ? veranstaltungen.kalenderDatei(request, env, va[1], fehlt) : veranstaltungen.detailSeite(request, env, sitzung, va[1], fehlt);
   }
 
   // Newsletter (öffentlich)

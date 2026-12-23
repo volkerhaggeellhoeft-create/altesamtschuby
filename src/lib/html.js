@@ -48,20 +48,21 @@ const SYMBOLE = {
   meine: '<path d="M7 4h10a2 2 0 0 1 2 2v14l-7-4-7 4V6a2 2 0 0 1 2-2z"/>',
   freigaben: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16 9.5"/>',
   pflege: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  veranstaltungen: '<path d="M4 10v4h3l8 4.5v-13L7 10z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/>',
+  ort: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   mehr: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
-const symbol = (name) => roh(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOLE[name]}</svg>`);
+export const symbol = (name) => roh(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOLE[name]}</svg>`);
 
-// Untere Leiste am Handy: die drei wichtigsten Ziele je Rolle, alles Weitere unter „Mehr“
+// Untere Leiste am Handy: Belegung, Veranstaltungen und die wichtigsten Ziele je Rolle, alles Weitere unter „Mehr“
 function leiste(person, aktiv) {
-  const ziele = [['/', 'Termine', 'start', 'termine']];
+  const ziele = [['/', 'Belegung', 'start', 'termine'], ['/veranstaltungen', 'Veranstaltungen', 'veranstaltungen', 'veranstaltungen']];
   const anfragen = person?.darf('termin.anfragen');
   const freigeben = person && (person.darf('termin.freigeben') || person.darf('registrierung.bewerten'));
   if (anfragen) ziele.push(['/buchen', 'Anfragen', 'buchen', 'anfragen']);
   if (freigeben) ziele.push(['/freigaben', 'Freigaben', 'freigaben', 'freigaben']);
   else if (anfragen) ziele.push(['/meine-termine', 'Meine', 'meine', 'meine']);
-  if (person?.darf('pflege.gebaeude') && ziele.length < 3) ziele.push(['/pflege', 'Pflege', 'pflege', 'pflege']);
-  if (ziele.length < 3) ziele.splice(1, 0, ['/raeume', 'Räume', 'raeume', 'raeume']);
+  if (person?.darf('pflege.gebaeude') && ziele.length < 4) ziele.push(['/pflege', 'Pflege', 'pflege', 'pflege']);
   if (ziele.length < 3) ziele.push(['/registrieren', 'Buchen', 'registrieren', 'anfragen']);
   return html`<nav class="leiste" aria-label="Schnellzugriff">
     ${ziele.map(([ort, text, schluessel, bild]) => html`<a href="${ort}" ${aktiv === schluessel ? roh('aria-current="page"') : ''}>${symbol(bild)}<span>${text}</span></a>`)}
@@ -72,7 +73,8 @@ function leiste(person, aktiv) {
 export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'produktion', status = 200, kopfzeilen = {} }) {
   const punkt = (ort, text, schluessel) => html`<a href="${ort}" ${aktiv === schluessel ? roh('aria-current="page"') : ''}>${text}</a>`;
   const navi = html`
-      ${punkt('/', 'Veranstaltungen', 'start')}
+      ${punkt('/', 'Raumbelegung', 'start')}
+      ${punkt('/veranstaltungen', 'Veranstaltungen', 'veranstaltungen')}
       ${punkt('/raeume', 'Räume', 'raeume')}
       ${person ? html`
         ${person.darf('termin.anfragen') ? punkt('/buchen', 'Raum anfragen', 'buchen') : ''}
@@ -85,7 +87,7 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
         <span class="wer">${person.vorname} ${person.nachname}</span>
         <a href="/abmelden">Abmelden</a>` : html`
         ${punkt('/newsletter', 'Newsletter', 'newsletter')}
-        ${punkt('/registrieren', 'Raumbuchung beantragen', 'registrieren')}
+        ${punkt('/registrieren', 'Zugang beantragen', 'registrieren')}
         <a class="anmelden-knopf" href="/anmelden" ${aktiv === 'anmelden' ? roh('aria-current="page"') : ''}>Anmelden</a>`}`;
 
   const body = html`<!doctype html>

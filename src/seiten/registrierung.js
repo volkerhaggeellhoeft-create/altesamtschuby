@@ -67,8 +67,8 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
     </div>`;
   return html`
   <div class="karte">
-    <h1>Raumbuchung beantragen</h1>
-    <p class="leise">Vereine und Personen aus Schuby können sich hier für die Raumbuchung registrieren. Das Gebäudemanagement und die Bürgermeisterin prüfen den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
+    <h1>Zugang beantragen</h1>
+    <p class="leise">Vereine und Personen aus Schuby können sich hier registrieren, um Räume zu buchen. Vereine können damit auch Veranstaltungen an anderen Orten eintragen. Das Gebäudemanagement und die Bürgermeisterin prüfen den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="/registrieren" novalidate>
       <fieldset class="feld"><legend><h2>Ihre Angaben</h2></legend>
@@ -86,7 +86,7 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
         ${feld('email', 'E-Mail-Adresse', 'email', { pflicht: true, auto: 'email', hilfe: 'An diese Adresse schicken wir einen Bestätigungslink und später Ihre Zugangsdaten.' })}
       </fieldset>
       <fieldset class="feld"><legend><h2>Verein</h2></legend>
-        <div class="feld"><label for="verein_id">Für welchen Verein buchen Sie? <span class="leise">(freiwillig)</span></label>
+        <div class="feld"><label for="verein_id">Für welchen Verein buchen Sie oder tragen Sie Veranstaltungen ein? <span class="leise">(freiwillig)</span></label>
           <select id="verein_id" name="verein_id">
             <option value="">Kein Verein oder nicht in der Liste</option>
             ${liste.map((v) => html`<option value="${v.id}" ${String(werte.verein_id) === String(v.id) ? html`selected` : ''}>${v.name}</option>`)}
@@ -111,7 +111,7 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
           <span>Ich habe die Rauminformationen zur Kenntnis genommen und stimme den Nutzungsregeln zu.</span></label>
         ${feldfehler.regeln ? html`<span class="fehlertext" id="regeln-fehler">${feldfehler.regeln}</span>` : ''}
         <label class="haken"><input type="checkbox" name="datenschutz" value="1" ${werte.datenschutz ? html`checked` : ''} required ${feldfehler.datenschutz ? html`aria-invalid="true" aria-describedby="datenschutz-fehler"` : ''}>
-          <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzhinweise</a> gelesen und bin mit der Speicherung meiner Angaben für die Raumbuchung einverstanden.</span></label>
+          <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzhinweise</a> gelesen und bin mit der Speicherung meiner Angaben für die Raumbuchung und das Eintragen von Veranstaltungen einverstanden.</span></label>
         ${feldfehler.datenschutz ? html`<span class="fehlertext" id="datenschutz-fehler">${feldfehler.datenschutz}</span>` : ''}
       </fieldset>
       <div class="honig" aria-hidden="true"><label for="webseite">Bitte leer lassen</label><input id="webseite" name="webseite" type="text" tabindex="-1" autocomplete="off"></div>
@@ -121,7 +121,7 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
 }
 
 export async function registrierenSeite(request, env, sitzung) {
-  return seite({ titel: 'Raumbuchung beantragen', person: sitzung?.person, aktiv: 'registrieren', umgebung: env.UMGEBUNG, inhalt: await formular(env) });
+  return seite({ titel: 'Zugang beantragen', person: sitzung?.person, aktiv: 'registrieren', umgebung: env.UMGEBUNG, inhalt: await formular(env) });
 }
 
 const fertigSeite = (env, sitzung, zusatz = '') => seite({ titel: 'Antrag eingegangen', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
@@ -147,7 +147,7 @@ export async function registrieren(request, env, sitzung) {
   if (Object.values(w).some((v) => typeof v === 'string' && v.length > 2000)) ff.zweck = 'Eine Angabe ist zu lang.';
   const vereinId = /^\d+$/.test(w.verein_id) ? Number(w.verein_id) : null;
   if (Object.keys(ff).length) {
-    return seite({ titel: 'Raumbuchung beantragen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
+    return seite({ titel: 'Zugang beantragen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
       inhalt: await formular(env, w, `Bitte prüfen Sie Ihre Angaben (${Object.keys(ff).length} ${Object.keys(ff).length === 1 ? 'Hinweis' : 'Hinweise'}).`, ff) });
   }
 
