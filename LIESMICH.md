@@ -125,3 +125,13 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Jede Tabelle als CSV für Excel (Semikolon, Dezimalkomma, UTF-8 mit BOM, Schutz gegen Formeln in Zellen).
 - Menüpunkte „Serientermine“ und „Raumsperren“ heißen im Menü kurz „Serien“ und „Sperren“, damit die Leiste am Computer in eine Zeile passt.
 - Lokal getestet: Zahlen gegen Testdaten, alle CSV-Dateien, Bucher 403, ohne Anmeldung Umleitung, Darstellung Computer und Handy.
+
+## Veranstaltungsübersicht
+
+- Migration `0010_veranstaltungen.sql` (Tabelle `veranstaltung`, Rechte `veranstaltung.eintragen` und `veranstaltung.verwalten`). Code: `src/lib/veranstaltungen.js`, `src/seiten/veranstaltungen.js`.
+- `/veranstaltungen` (öffentlich): kommende Veranstaltungen nach Monaten, Filter nach Veranstalter und Ort. Enthält freigegebene öffentliche Raumtermine aller Gebäude und die Veranstaltungen der Vereine an anderen Orten. Von einer Serie steht nur der nächste Termin mit Hinweis auf die weiteren Tage in der Liste.
+- Bucher mit Verein tragen Veranstaltungen ihres Vereins mit freiem Ort ein, ändern und entfernen sie; das gilt für alle Konten desselben Vereins. Sie sind ohne Freigabe sofort sichtbar.
+- Gebäudemanager und Bürgermeisterin können für alle Vereine eintragen, ändern und entfernen. Entfernen sie den Eintrag eines Vereins, ist eine Begründung Pflicht; sie geht per Mail an die Person, die eingetragen hat.
+- Neue Einträge kommen in den täglichen Newsletter. In der Statistik zählen sie nicht mit, sie belegen keinen Raum.
+- Die bisherige Übersicht heißt im Menü „Raumbelegung“ (am Handy „Belegung“), „Raumbuchung beantragen“ heißt „Zugang beantragen“. „Räume“ steht am Handy unter „Mehr“.
+- Lokal getestet: Pflichtfelder, Rechte je Rolle und fremder Verein, nicht öffentliche und geplante Termine bleiben verborgen, Filter mit und ohne Neuladen, Kalenderdatei mit und ohne Ende, Newsletter, Mail beim Entfernen, Darstellung bei 320, 360 und 1280 Pixeln.

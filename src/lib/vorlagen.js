@@ -194,6 +194,12 @@ export async function vorlage(env, n) {
         absaetze: [`Guten Tag ${name(n.person)},`, 'die Gemeinde hat diesen einzelnen Termin Ihrer Serie abgesagt. Die übrigen Termine bleiben bestehen.'],
         kachel: terminKachel(t, g, { mitOeffentlich: false }), ics: terminIcs(env, t, g, true) };
     }
+    case 'veranstaltung_entfernt': {
+      const x = n.veranstaltung;
+      return { betreff: `Entfernt: ${x.titel} am ${datumLang(x.datum)}`, titel: 'Ihre Veranstaltung wurde entfernt',
+        absaetze: [`Guten Tag ${name(n.person)},`, 'die Gemeinde hat diese Veranstaltung aus der Veranstaltungsübersicht entfernt.'],
+        kachel: { ueberschrift: x.titel, zeilen: [['Datum', datumLang(x.datum)], ['Beginn', `${x.beginn} Uhr`], ['Ort', x.ort], ['Verein', x.verein_name], ['Begründung', n.grund]] } };
+    }
     case 'termin_erinnerung': {
       const { t, g } = await terminDaten(env, n.termin);
       return { betreff: `Erinnerung: ${t.titel} am ${datumLang(t.datum)}`, titel: 'Erinnerung an Ihren Termin',
@@ -239,15 +245,15 @@ export async function vorlage(env, n) {
         knopf: { text: 'Zur Freigabeseite', url: `${basis(env)}/freigaben` } };
     case 'newsletter_bestaetigen':
       return { betreff: 'Bitte bestätigen Sie Ihre Anmeldung zum Newsletter', titel: 'Newsletter bestätigen',
-        absaetze: ['Guten Tag,', 'Sie möchten über neue Veranstaltungen im Alten Amt Schuby informiert werden. Bitte bestätigen Sie Ihre Anmeldung.'],
+        absaetze: ['Guten Tag,', 'Sie möchten über neue Veranstaltungen in Schuby informiert werden. Bitte bestätigen Sie Ihre Anmeldung.'],
         knopf: { text: 'Anmeldung bestätigen', url: n.link },
         nach: ['Der Link gilt 48 Stunden. Wenn Sie sich nicht angemeldet haben, ignorieren Sie diese Mail bitte. Ihre Adresse wird dann gelöscht.'] };
     case 'newsletter_neu':
-      return { betreff: n.termine.length === 1 ? `Neu im Alten Amt: ${n.termine[0].titel}` : `${n.termine.length} neue Veranstaltungen im Alten Amt`,
-        titel: 'Neue Veranstaltungen im Alten Amt',
-        absaetze: ['Guten Tag,', 'diese Veranstaltungen sind neu im Kalender des Alten Amts:'],
+      return { betreff: n.termine.length === 1 ? `Neu in Schuby: ${n.termine[0].titel}` : `${n.termine.length} neue Veranstaltungen in Schuby`,
+        titel: 'Neue Veranstaltungen in Schuby',
+        absaetze: ['Guten Tag,', 'diese Veranstaltungen sind neu in der Veranstaltungsübersicht:'],
         kachel: { ueberschrift: 'Neue Veranstaltungen', zeilen: n.termine.map((t) => [datumLang(t.datum), `${t.beginn} Uhr: ${t.titel}${t.verein_name ? ` (${t.verein_name})` : ''}, ${t.raum_name}`]) },
-        knopf: { text: 'Alle Veranstaltungen ansehen', url: `${basis(env)}/?ansicht=liste` },
+        knopf: { text: 'Alle Veranstaltungen ansehen', url: `${basis(env)}/veranstaltungen` },
         nach: ['Sie bekommen diese Mail, weil Sie den Newsletter abonniert haben.'],
         abmeldeUrl: n.abmeldeUrl };
     default:

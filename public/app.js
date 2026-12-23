@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (knopf.getAttribute('aria-expanded') === 'true' && !navi.contains(e.target) && !knopf.contains(e.target)) setzen(false);
     });
   }
-  // Übersicht: Gebäude oder Raum gewählt, dann Räume und Termine sofort austauschen, ohne die Seite neu zu laden.
+  // Raumbelegung und Veranstaltungen: Auswahl geändert, dann die Liste sofort austauschen, ohne die Seite neu zu laden.
   // Klappt das nicht, wird die Seite ganz normal aufgerufen.
   const wahl = document.querySelector('[data-auswahl]');
   if (wahl) {
@@ -47,7 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const abruf = laufend = new AbortController();
       const angaben = new URLSearchParams(new FormData(wahl));
       if (e.target.id === 'gebaeude' || !angaben.get('raum')) angaben.delete('raum'); // neues Gebäude: wieder alle Räume
-      const adresse = `/?${angaben}`;
+      [...angaben].forEach(([k, w]) => { if (!w) angaben.delete(k); });
+      const seite = wahl.getAttribute('action');
+      const adresse = `${angaben}` ? `${seite}?${angaben}` : seite;
       const teile = document.querySelectorAll('[data-ansicht]');
       teile.forEach((t) => t.setAttribute('aria-busy', 'true'));
       try {

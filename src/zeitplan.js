@@ -12,8 +12,8 @@ import { einstellung, protokollieren } from './lib/anmeldung.js';
 import { mailSenden, mailVormerken, anRollen, ausgangAbarbeiten, mailKonfiguriert } from './lib/mail.js';
 import { jetzt, plusTage } from './lib/zeit.js';
 
-const AUSWAHL = `SELECT t.*, r.bezeichnung AS raum_name, v.name AS verein_name
-  FROM termin t JOIN raum r ON r.id = t.raum_id LEFT JOIN verein v ON v.id = t.verein_id`;
+const AUSWAHL = `SELECT t.*, r.bezeichnung AS raum_name, g.bezeichnung AS gebaeude_name, v.name AS verein_name
+  FROM termin t JOIN raum r ON r.id = t.raum_id JOIN gebaeude g ON g.id = r.gebaeude_id LEFT JOIN verein v ON v.id = t.verein_id`;
 
 export async function taeglich(env) {
   const ergebnis = { offen: 0, erinnert: 0, material: 0, newsletter: 0 };
@@ -52,17 +52,23 @@ export async function taeglich(env) {
       if (posten.length) { await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'material_heute', posten, datum: heute }); ergebnis.material = posten.length; }
     }
 
-    // 4. Newsletter: neue öffentliche, freigegebene Veranstaltungen einmal am Tag gesammelt
+    // 4. Newsletter: neue öffentliche, freigegebene Raumtermine und Veranstaltungen an anderen Orten einmal am Tag gesammelt
     if ((await einstellung(env, 'newsletter_aktiv', '1')) === '1') {
-      const neue = (await env.DB.prepare(`${AUSWAHL} WHERE t.status = 'belegt' AND t.oeffentlich = 1 AND t.newsletter_am IS NULL AND t.datum >= ? ORDER BY t.datum, t.beginn`)
+      const raumtermine = (await env.DB.prepare(`${AUSWAHL} WHERE t.status = 'belegt' AND t.oeffentlich = 1 AND t.newsletter_am IS NULL AND t.datum >= ? ORDER BY t.datum, t.beginn`)
         .bind(heute).all()).results;
+      const andere = (await env.DB.prepare(`SELECT x.id, x.titel, x.datum, x.beginn, x.ort AS raum_name, v.name AS verein_name FROM veranstaltung x JOIN verein v ON v.id = x.verein_id
+          WHERE x.status = 'aktiv' AND x.newsletter_am IS NULL AND x.datum >= ?`).bind(heute).all()).results;
+      const neue = [...raumtermine.map((t) => ({ ...t, raum_name: `${t.raum_name}, ${t.gebaeude_name}` })), ...andere].sort((a, b) => (a.datum + a.beginn).localeCompare(b.datum + b.beginn));
       if (neue.length) {
         const empfaenger = (await env.DB.prepare(`SELECT * FROM newsletter WHERE status = 'aktiv'`).all()).results;
         for (const n of empfaenger) {
           const abmeldeUrl = `${env.BASIS_URL}/newsletter/abmelden?id=${n.id}&s=${encodeURIComponent(n.abmelde_schluessel)}`;
           await mailVormerken(env, { an: n.email, art: 'newsletter_neu', termine: neue, abmeldeUrl });
         }
-        await env.DB.batch(neue.map((t) => env.DB.prepare(`UPDATE termin SET newsletter_am = datetime('now') WHERE id = ?`).bind(t.id)));
+        await env.DB.batch([
+          ...raumtermine.map((t) => env.DB.prepare(`UPDATE termin SET newsletter_am = datetime('now') WHERE id = ?`).bind(t.id)),
+          ...andere.map((x) => env.DB.prepare(`UPDATE veranstaltung SET newsletter_am = datetime('now') WHERE id = ?`).bind(x.id)),
+        ]);
         ergebnis.newsletter = empfaenger.length;
         await protokollieren(env, null, 'newsletter', null, `Newsletter mit ${neue.length} Veranstaltung(en) an ${empfaenger.length} Empfänger vorgemerkt`);
       }

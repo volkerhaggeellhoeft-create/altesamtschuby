@@ -30,14 +30,14 @@ function falten(zeile) {
 }
 
 // t: Termin mit raum_name; g: Gebäude; titel/beschreibung: was angezeigt werden darf
-export function icsFuerTermin({ t, g, titel, beschreibung = '', url = '', host = 'raumverwaltung', abgesagt = false }) {
+export function icsFuerTermin({ t, g, titel, beschreibung = '', url = '', host = 'raumverwaltung', abgesagt = false, art = 'termin' }) {
   const stempel = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const ort = [t.raum_name, g?.bezeichnung, g?.strasse, `${g?.plz || ''} ${g?.ort || ''}`.trim()].filter(Boolean).join(', ');
   const zeilen = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gemeinde Schuby//Raumverwaltung Altes Amt//DE', 'CALSCALE:GREGORIAN',
     `METHOD:${abgesagt ? 'CANCEL' : 'PUBLISH'}`,
-    'BEGIN:VEVENT', `UID:termin-${t.id}@${host}`, `DTSTAMP:${stempel}`, `SEQUENCE:${(Number(t.ics_sequenz) || 0) + (abgesagt ? 1 : 0)}`,
-    `DTSTART:${alsUtcIcs(t.datum, t.beginn)}`, `DTEND:${alsUtcIcs(t.datum, t.ende)}`,
+    'BEGIN:VEVENT', `UID:${art}-${t.id}@${host}`, `DTSTAMP:${stempel}`, `SEQUENCE:${(Number(t.ics_sequenz) || 0) + (abgesagt ? 1 : 0)}`,
+    `DTSTART:${alsUtcIcs(t.datum, t.beginn)}`, ...(t.ende ? [`DTEND:${alsUtcIcs(t.datum, t.ende)}`] : []),
     `SUMMARY:${icsText(titel)}`, `LOCATION:${icsText(ort)}`,
     ...(beschreibung ? [`DESCRIPTION:${icsText(beschreibung)}`] : []),
     ...(url ? [`URL:${url}`] : []),

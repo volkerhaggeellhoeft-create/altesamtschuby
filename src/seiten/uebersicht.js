@@ -206,7 +206,7 @@ export async function startseite(request, env, sitzung) {
   ${newsletterKasten()}
   ${appKasten()}
   </div>`;
-  return seite({ titel: 'Veranstaltungen', person, aktiv: 'start', umgebung: env.UMGEBUNG, inhalt });
+  return seite({ titel: 'Raumbelegung', person, aktiv: 'start', umgebung: env.UMGEBUNG, inhalt });
 }
 
 // ---------- Termindetails ----------

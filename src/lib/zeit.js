@@ -51,6 +51,8 @@ export function datumKurz(datum) {
 export function wochentagKurz(datum) {
   return WOCHENTAGE[new Date(`${datum}T12:00:00Z`).getUTCDay()].slice(0, 2);
 }
+// JJJJ-MM -> „Januar 2027“
+export const monatLang = (monat) => `${MONATE[Number(monat.slice(5, 7)) - 1]} ${monat.slice(0, 4)}`;
 export function monatKurz(datum) {
   return MONATE[Number(datum.slice(5, 7)) - 1].slice(0, 3).toUpperCase();
 }
