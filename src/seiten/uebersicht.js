@@ -27,7 +27,8 @@ function link(params, aenderung) {
   const p = { ...params, ...aenderung };
   const q = new URLSearchParams();
   if (p.ansicht && p.ansicht !== 'tag') q.set('ansicht', p.ansicht);
-  if (p.datum && p.datum !== jetzt().datum) q.set('datum', p.datum);
+  // Am Handy steht auch „heute“ in der Adresse, sonst würde die Startseite auf den nächsten Tag mit Terminen springen
+  if (p.datum && (p.mobil || p.datum !== jetzt().datum)) q.set('datum', p.datum);
   if (p.gebaeude && p.gebaeude !== p.standardGebaeude) q.set('gebaeude', p.gebaeude);
   if (p.raum) q.set('raum', p.raum);
   const s = q.toString();
@@ -65,7 +66,7 @@ function tagAnsicht(raeume, termine, datum) {
         <div class="plan-spur">${stunden.map((h, i) => html`<span class="stunde gs-${i * 4 + 1} gw-4">${h}</span>`)}</div></div>
       ${raeume.map((r) => {
         const eigene = termine.filter((t) => t.raum_id === r.id);
-        return html`<div class="plan-zeile">
+        return html`<div class="plan-zeile ${eigene.length ? '' : 'leer'}">
           <h3 class="plan-raum">${r.bezeichnung}${r.barrierefrei ? html`<span class="leise klein-text">barrierefrei</span>` : ''}</h3>
           <div class="plan-spur">${eigene.length ? eigene.map(blockTag) : html`<span class="frei gs-1 gw-${SLOTS}">Ganztägig frei</span>`}</div>
         </div>`;
@@ -120,11 +121,13 @@ export async function startseite(request, env, sitzung) {
   const url = new URL(request.url);
   const heute = jetzt();
   const ansicht = ANSICHTEN[url.searchParams.get('ansicht')] ? url.searchParams.get('ansicht') : 'tag';
-  const datum = istDatum(url.searchParams.get('datum')) ? url.searchParams.get('datum') : heute.datum;
+  const mobil = /Mobi/.test(request.headers.get('User-Agent') || '');
+  const datumGewaehlt = istDatum(url.searchParams.get('datum'));
+  let datum = datumGewaehlt ? url.searchParams.get('datum') : heute.datum;
   const gebaeudeListe = (await env.DB.prepare('SELECT * FROM gebaeude WHERE aktiv = 1 ORDER BY id').all()).results;
   const standardGebaeude = String(gebaeudeListe[0]?.id || '');
   const gewaehlt = gebaeudeListe.find((g) => String(g.id) === url.searchParams.get('gebaeude')) || gebaeudeListe[0];
-  const params = { ansicht, datum, gebaeude: String(gewaehlt?.id || ''), standardGebaeude };
+  const params = { ansicht, datum, gebaeude: String(gewaehlt?.id || ''), standardGebaeude, mobil };
   const gid = gewaehlt?.id || 0;
 
   const raeume = (await env.DB.prepare('SELECT * FROM raum WHERE aktiv = 1 AND gebaeude_id = ? ORDER BY bezeichnung').bind(gid).all()).results;
@@ -132,6 +135,15 @@ export async function startseite(request, env, sitzung) {
   const raum = raeume.find((r) => String(r.id) === url.searchParams.get('raum'));
   params.raum = raum ? String(raum.id) : '';
   const imRaum = (t) => !raum || t.raum_id === raum.id;
+
+  // Alle kommenden Veranstaltungen ab jetzt, ohne die nur als „Gebucht“ gezeigten
+  const kommende = (await termineZeitraum(env, person, { von: heute.datum, bis: plusTage(heute.datum, 120), gebaeudeId: gid }))
+    .filter((t) => !t.verdeckt && (t.datum > heute.datum || t.ende > heute.uhrzeit));
+  // Start am Handy: Steht heute nichts mehr an, gleich den nächsten Tag mit Veranstaltungen zeigen
+  const naechsterTag = kommende.find(imRaum)?.datum;
+  const gesprungen = mobil && !datumGewaehlt && ansicht === 'tag' && !!naechsterTag && naechsterTag > heute.datum;
+  if (gesprungen) datum = params.datum = naechsterTag;
+
   let von = datum, bis = datum, schritt = 1, ueberschrift = datumLang(datum);
   if (ansicht === 'woche') { von = wochenbeginn(datum); bis = plusTage(von, 6); schritt = 7; ueberschrift = `${datumKurz(von)} bis ${datumKurz(bis)}`; }
   if (ansicht === 'liste') { bis = plusTage(datum, 59); schritt = 60; ueberschrift = `ab ${datumLang(datum)}`; }
@@ -142,11 +154,10 @@ export async function startseite(request, env, sitzung) {
   const montag = wochenbeginn(datum);
   const belegteTage = new Set((ansicht === 'tag' ? await termineZeitraum(env, person, { von: montag, bis: plusTage(montag, 6), gebaeudeId: gid }) : []).filter(imRaum).map((t) => t.datum));
 
-  // "Als Nächstes": die nächsten drei Veranstaltungen ab jetzt, ohne die nur als „Gebucht“ gezeigten
-  const naechste = (await termineZeitraum(env, person, { von: heute.datum, bis: plusTage(heute.datum, 120), gebaeudeId: gid }))
-    .filter((t) => !t.verdeckt && (t.datum > heute.datum || t.ende > heute.uhrzeit)).slice(0, 3);
+  // "Als Nächstes": die nächsten drei Veranstaltungen. Am Handy steht der Tagesplan darüber, deshalb dort nur, was danach kommt.
+  const naechste = kommende.filter((t) => !mobil || t.datum > bis).slice(0, 3);
 
-  const inhalt = html`
+  const inhalt = html`<div class="start">
   <section class="buehne" aria-labelledby="h-buehne">
     <div class="buehne-text">
       <span class="etikett"><span class="punkt-gruen" aria-hidden="true"></span>Bürgerhaus der Gemeinde Schuby</span>
@@ -158,7 +169,7 @@ export async function startseite(request, env, sitzung) {
         <a class="knopf gross" href="/raeume">Räume ansehen</a>
       </div>
     </div>
-    <aside class="naechstes" data-ansicht="naechstes" aria-labelledby="h-naechstes">
+    <aside class="naechstes ${naechste.length ? '' : 'ohne'}" data-ansicht="naechstes" aria-labelledby="h-naechstes">
       <h2 id="h-naechstes">Als Nächstes</h2>
       ${naechste.length ? naechste.map((t, i) => html`
         <a class="naechstes-eintrag ${t.blass ? 'geplant' : ''}" href="/termin/${t.id}">
@@ -186,13 +197,15 @@ export async function startseite(request, env, sitzung) {
     <nav class="umschalter" aria-label="Ansicht wählen" data-ansicht="umschalter">${Object.entries(ANSICHTEN).map(([k, t]) => html`
       <a href="${link(params, { ansicht: k })}" ${k === ansicht ? html`aria-current="page"` : ''}>${t}</a>`)}</nav>
   </div>
-  <div data-ansicht="plan">
+  <div class="plan" data-ansicht="plan">
+  ${gesprungen ? html`<p class="sprung-hinweis">Heute steht nichts mehr an. Hier ist der nächste Tag mit Terminen.</p>` : ''}
   ${ansicht === 'tag' ? datumsleiste(montag, datum, heute.datum, belegteTage, params) : ''}
   ${ansicht === 'tag' ? tagAnsicht(raum ? [raum] : raeume, termine, datum) : ansicht === 'woche' ? wochenAnsicht(termine, von, params) : listenAnsicht(termine)}
   </div>
   ${legende()}
   ${newsletterKasten()}
-  ${appKasten()}`;
+  ${appKasten()}
+  </div>`;
   return seite({ titel: 'Veranstaltungen', person, aktiv: 'start', umgebung: env.UMGEBUNG, inhalt });
 }
 

@@ -66,6 +66,7 @@ Die Webseite ist zugleich eine installierbare App (PWA). Dieselbe Datenbank, die
 - `public/app.webmanifest`, `public/symbole/` Name, Farben und Symbole der App. Die Symbole stammen aus `public/wappen.png` (208 × 226 Pixel) und sollten neu erzeugt werden, sobald eine größere Originaldatei vorliegt.
 - `public/app.js` Menüknopf am Handy, Installationsknopf, Anmeldung des Service Workers. `public/sw.js` speichert nur feste Dateien und die Offline-Seite, nie Termine oder angemeldete Seiten. Ändert sich `public/offline.html`, in `sw.js` den Namen `altes-amt-1` hochzählen.
 - `/app` Anleitung zum Installieren.
+- Start am Handy (erkannt an „Mobi“ in der Browserkennung): Die Übersicht beginnt mit dem heutigen Tag. Steht heute nichts mehr an, zeigt sie den nächsten Tag mit Veranstaltungen (bis 120 Tage voraus) und einen Hinweis. Lag die installierte App über 30 Minuten im Hintergrund, beginnt sie wieder so. Am Computer bleibt es beim heutigen Tag.
 - Gestaltung am Handy (bis 720 Pixel Breite): untere Leiste mit den wichtigsten Zielen je Rolle (`leiste` in `src/lib/html.js`), alles Weitere unter „Mehr“, Datumsleiste und Terminkarten. Am Computer bleibt die Ansicht unverändert.
 - Zielsysteme: alle Versionen mit Sicherheitsupdates, Stand 22.12.2026 Android 14 bis 17 und iOS 18, 26 und 27. Ältere Systeme werden nicht gesperrt.
 - Die installierte App hängt an der Internetadresse. Zieht die Seite auf eine eigene Domain um, muss die App dort neu installiert werden.

@@ -293,8 +293,8 @@ legend h2 { margin-bottom: 8px; }
   .naechstes-eintrag { padding: 12px 14px; gap: 14px; border-radius: 20px; box-shadow: var(--schatten); }
   .kalenderblatt { background: #EEF1EB; color: var(--tinte); border-radius: 14px; width: 52px; height: 52px; }
   .naechstes h2 + .naechstes-eintrag { background: #E6EDE4; color: var(--tinte); padding: 22px 20px; align-items: flex-start; border: 0; box-shadow: none; border-radius: 26px; }
-  .naechstes h2 + .naechstes-eintrag > span:last-child::before { content: "Als Nächstes"; display: block; font-size: 14px; margin-bottom: 4px; color: var(--gruen-text); }
-  .naechstes h2 + .naechstes-eintrag.geplant > span:last-child::before { content: "Als Nächstes geplant, noch nicht freigegeben"; }
+  .naechstes h2 + .naechstes-eintrag > span:last-child::before { content: "Demnächst"; display: block; font-size: 14px; margin-bottom: 4px; color: var(--gruen-text); }
+  .naechstes h2 + .naechstes-eintrag.geplant > span:last-child::before { content: "Demnächst geplant, noch nicht freigegeben"; }
   .naechstes h2 + .naechstes-eintrag strong { line-height: 1.2; }
   .naechstes h2 + .naechstes-eintrag > span:last-child > strong { display: block; font-size: 25px; margin-bottom: 6px; }
   .naechstes h2 + .naechstes-eintrag .kalenderblatt { background: #fff; color: var(--gruen-text); width: 60px; height: 64px; }
@@ -417,3 +417,21 @@ span.block, span.eintrag-innen { cursor: default; }
 @media (forced-colors: active) { .balken-fuellung { background: CanvasText; } }
 .statistik-tabelle thead th:not(:first-child) { text-align: right; }
 @media (max-width: 640px) { .statistik-tabelle .balken-spalte { display: none; } }
+
+/* ---------- Start am Handy: zuerst der Tagesplan, danach „Demnächst“ ---------- */
+.sprung-hinweis { margin: 0 0 14px; }
+@media (max-width: 720px) {
+  .start { display: flex; flex-direction: column; }
+  .start .buehne { display: contents; }
+  .start .buehne-text { order: 0; margin-bottom: 16px; }
+  .start .steuerung { order: 1; }
+  .start .plan { order: 2; }
+  .start .legende { order: 3; margin: 0 0 26px; }
+  .start .naechstes { order: 4; }
+  .start .naechstes.ohne { display: none; }
+  .start .newsletter-kasten { order: 5; }
+  .sprung-hinweis { padding: 12px 16px; border-radius: 16px; background: var(--gruen-zart); font-size: 16px; }
+  /* Räume mit Terminen zuerst, freie Räume darunter */
+  .tagesplan-innen { display: flex; flex-direction: column; }
+  .plan-zeile.leer { order: 1; }
+}

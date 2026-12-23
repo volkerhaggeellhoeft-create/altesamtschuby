@@ -85,6 +85,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
 });
 
+// Installierte App: Lag die Übersicht länger im Hintergrund, beim Öffnen wieder mit den aktuellen Terminen beginnen.
+if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  let verborgenSeit = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { verborgenSeit = Date.now(); return; }
+    const lange = verborgenSeit && Date.now() - verborgenSeit > 30 * 60 * 1000;
+    if (lange && location.pathname === '/' && navigator.onLine) location.replace('/');
+  });
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 }
