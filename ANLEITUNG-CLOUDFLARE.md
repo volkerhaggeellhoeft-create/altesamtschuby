@@ -71,9 +71,9 @@ Stand Schritt 3 Teil B (mit Mailversand über Gmail), 20.12.2026. Die Anleitung 
 
 ## Mailversand über Gmail
 
-Die Seite verschickt Mails über das Konto **altesamtschuby@gmail.com**. Dafür braucht sie ein **App-Passwort**. Das ist ein eigenes Passwort nur für die Raumverwaltung; das normale Gmail-Passwort bleibt geheim.
+Die Seite verschickt Mails über das Konto **treffpunktschuby@gmail.com**. Dafür braucht sie ein **App-Passwort**. Das ist ein eigenes Passwort nur für die Raumverwaltung; das normale Gmail-Passwort bleibt geheim.
 
-1. Im Browser mit **altesamtschuby@gmail.com** bei Google anmelden.
+1. Im Browser mit **treffpunktschuby@gmail.com** bei Google anmelden.
 2. Unter [myaccount.google.com/security](https://myaccount.google.com/security) die **Bestätigung in zwei Schritten** einschalten (zum Beispiel mit Ihrem Handy). Ohne sie gibt es keine App-Passwörter.
 3. [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) öffnen. Als Namen `Raumverwaltung` eingeben und **Erstellen** klicken.
 4. Google zeigt ein Passwort aus 16 Buchstaben, **nur einmal**. Gleich weiter zu Schritt 5, nicht irgendwo abspeichern.
