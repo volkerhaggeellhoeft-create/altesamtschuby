@@ -27,7 +27,7 @@ BASIS_URL = ""
 # Mailversand über Gmail. Das App-Passwort kommt als Geheimnis dazu: npx wrangler secret put SMTP_PASSWORT
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = "465"
-SMTP_BENUTZER = "altesamtschuby@gmail.com"
+SMTP_BENUTZER = "treffpunktschuby@gmail.com"
 
 # Zeitsteuerung: alle 10 Minuten Mailausgang abarbeiten, täglich 05:00 UTC (6 bzw. 7 Uhr in Schuby)
 # Erinnerungen, Newsletter und Aufräumen

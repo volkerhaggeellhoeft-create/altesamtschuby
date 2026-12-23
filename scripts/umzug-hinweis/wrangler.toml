@@ -1,0 +1,22 @@
+# Raumverwaltung Altes Amt Schuby
+# Urheber: Volker Hagge Ellhöft, Schuby, volker.hagge-ellhoeft@t-online.de
+# Diese Software ist ein Geschenk an die Gemeinde Schuby zur Einweihung des Alten Amts am 20.03.2027.
+# Geschenkt wird das Recht, die Software für die Raumverwaltung der Gemeinde Schuby zu nutzen.
+# Das Urheberrecht und das geistige Eigentum bleiben bei Volker Hagge Ellhöft und sind nicht Teil
+# des Geschenks. Pflege und Weiterentwicklung erfolgen ausschließlich durch den Urheber.
+# Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
+
+# Hinweisseite „Wir sind umgezogen“ für die alte Adresse. Ersetzt dort nur das Programm; die alte Datenbank bleibt
+# unverändert. Die leere Liste bei crons schaltet die Zeitsteuerung und damit den Mailversand der alten Seite ab.
+# NEUE_ADRESSE trägt "node scripts/umzug.mjs adresse ..." ein.
+
+name = "raumverwaltung-altes-amt"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+NEUE_ADRESSE = ""
+
+[triggers]
+crons = []
