@@ -10,6 +10,7 @@
 // Mailvorlagen im Kacheldesign der Oberfläche. Jede Vorlage liefert Betreff, Text- und HTML-Fassung,
 // bei Terminen auch die Kalenderdatei.
 import { esc } from './html.js';
+import { istNeuerVerein } from './antragsregeln.js';
 import { einstellung } from './anmeldung.js';
 import { terminLaden } from './termine.js';
 import { icsFuerTermin, icsMehrere } from './kalender.js';
@@ -67,7 +68,7 @@ export async function vorlage(env, n) {
         nach: ['Der Link gilt 48 Stunden und nur einmal. Danach melden Sie sich mit Ihrer Kennung und Ihrem Passwort an.'] };
     case 'registrierung_bestaetigen':
       return { betreff: 'Bitte bestätigen Sie Ihre E-Mail-Adresse', titel: 'E-Mail-Adresse bestätigen',
-        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, 'vielen Dank für Ihren Antrag auf Raumbuchung im Alten Amt Schuby. Bitte bestätigen Sie Ihre E-Mail-Adresse. Erst dann geht Ihr Antrag an das Gebäudemanagement und die Bürgermeisterin.'],
+        absaetze: [`Guten Tag ${n.registrierung.vorname} ${n.registrierung.nachname},`, 'vielen Dank für Ihren Antrag auf Raumbuchung im Alten Amt Schuby. Bitte bestätigen Sie Ihre E-Mail-Adresse. Erst dann geht Ihr Antrag an die Gemeinde.'],
         knopf: { text: 'E-Mail-Adresse bestätigen', url: n.link },
         nach: ['Der Link gilt 48 Stunden. Wenn Sie keinen Antrag gestellt haben, ignorieren Sie diese Mail bitte.'] };
     case 'registrierung_neu':
@@ -78,8 +79,18 @@ export async function vorlage(env, n) {
         titel: neu ? 'Neue Registrierung' : 'Bewertung durch das Gebäudemanagement',
         absaetze: [neu ? 'Eine neue Registrierung als Bucher wartet auf Ihre Entscheidung.'
           : `Das Gebäudemanagement hat die Registrierung bewertet: ${r.gm_entscheidung}. Ihre Entscheidung ist endgültig.`],
-        kachel: { ueberschrift: `${r.vorname} ${r.nachname}`, zeilen: [['Verein', r.verein_name_frei || (r.verein_id ? 'aus der Vereinsliste' : 'kein Verein')], ['E-Mail', r.email], ...(r.zweck ? [['Zweck', r.zweck]] : [])] },
+        kachel: { ueberschrift: `${r.vorname} ${r.nachname}`, zeilen: [[istNeuerVerein(r) ? 'Neuer Verein' : 'Verein', r.verein_name_frei || (r.verein_id ? 'aus der Vereinsliste' : 'kein Verein')], ['E-Mail', r.email], ...(r.zweck ? [['Veranstaltungsgrund', r.zweck]] : [])] },
         knopf: { text: 'Zur Freigabeseite', url: n.link } };
+    }
+    case 'registrierung_neuer_verein': { // an den Ortskulturring, mit Kontaktdaten, bewusst ohne Anschrift
+      const r = n.registrierung;
+      return { betreff: `Neuer Verein: ${r.verein_name_frei}`, titel: 'Ein neuer Verein beantragt einen Zugang',
+        absaetze: ['Guten Tag,', 'ein Verein, der noch nicht in der Vereinsliste steht, hat einen Zugang zur Raumverwaltung Altes Amt Schuby beantragt.'],
+        antwortAn: r.email,
+        kachel: { ueberschrift: r.verein_name_frei, zeilen: [['Antrag von', `${r.vorname} ${r.nachname}`],
+          ...(r.telefon_festnetz ? [['Festnetz', r.telefon_festnetz]] : []), ...(r.telefon_handy ? [['Handy', r.telefon_handy]] : []), ['E-Mail', r.email],
+          ...(r.zweck ? [['Veranstaltungsgrund', r.zweck]] : [])] },
+        nach: ['Über den Antrag entscheidet die Bürgermeisterin. Diese Mail dient nur zur Information, Sie müssen nichts tun. Wenn Sie auf diese Mail antworten, geht die Antwort an die antragstellende Person.'] };
     }
     case 'registrierung_angenommen':
       return { betreff: 'Ihre Registrierung ist angenommen', titel: 'Willkommen in der Raumverwaltung',

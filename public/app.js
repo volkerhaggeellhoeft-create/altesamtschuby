@@ -69,6 +69,18 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+  // Zugang beantragen: Das Namensfeld für einen neuen Verein erscheint nur, wenn „Neuer Verein“ gewählt ist.
+  const vereinswahl = document.getElementById('verein_id');
+  const neuerVerein = document.querySelector('[data-neuer-verein]');
+  if (vereinswahl && neuerVerein) {
+    const zeigen = () => {
+      const neu = vereinswahl.value === 'neu';
+      neuerVerein.hidden = !neu;
+      neuerVerein.querySelector('input').disabled = !neu;
+    };
+    vereinswahl.addEventListener('change', zeigen);
+    zeigen();
+  }
   // Anleitung auf /app: am iPhone zuerst das iPhone zeigen und nur die passende iOS-Version aufklappen
   const iphone = document.getElementById('anleitung-iphone');
   if (iphone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {

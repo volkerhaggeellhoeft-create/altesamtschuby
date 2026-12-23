@@ -13,8 +13,10 @@ import { html, seite, hinweis, absaetze } from '../lib/html.js';
 import { einstellung, protokollieren } from '../lib/anmeldung.js';
 import { zufall, sha256Hex } from '../lib/sicherheit.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
+import { antragsregeln, istNeuerVerein } from '../lib/antragsregeln.js';
 
 const FELDER = ['vorname', 'nachname', 'strasse', 'plz', 'ort', 'telefon_festnetz', 'telefon_handy', 'email', 'verein_id', 'verein_name_frei', 'zweck'];
+const NEUER_VEREIN = 'neu'; // Auswahl „Neuer Verein“ in der Vereinsliste
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ---------- Rauminformationen (nur angemeldet unter /raeume) ----------
@@ -55,11 +57,13 @@ async function vereine(env) {
   return (await env.DB.prepare('SELECT id, name FROM verein WHERE aktiv = 1 ORDER BY name').all()).results;
 }
 
+const gleicherName = (a, b) => a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de');
+
 async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
-  const [regeln, infos, liste] = await Promise.all([
-    einstellung(env, 'nutzungsregeln'), einstellung(env, 'rauminformationen'), vereine(env)]);
+  const [regeln, infos, liste, regel] = await Promise.all([
+    einstellung(env, 'nutzungsregeln'), einstellung(env, 'rauminformationen'), vereine(env), antragsregeln(env)]);
   const feld = (name, label, typ = 'text', extra = {}) => html`
-    <div class="feld"><label for="${name}">${label}${extra.pflicht ? '' : html` <span class="leise">(freiwillig)</span>`}</label>
+    <div class="feld"><label for="${name}">${label}${extra.pflicht || extra.ohneZusatz ? '' : html` <span class="leise">(freiwillig)</span>`}</label>
       ${extra.hilfe ? html`<span class="hilfe" id="${name}-hilfe">${extra.hilfe}</span>` : ''}
       <input id="${name}" name="${name}" type="${typ}" value="${werte[name] || ''}" ${extra.pflicht ? html`required aria-required="true"` : ''}
         ${extra.auto ? html`autocomplete="${extra.auto}"` : ''} ${feldfehler[name] ? html`aria-invalid="true" aria-describedby="${name}-fehler"` : (extra.hilfe ? html`aria-describedby="${name}-hilfe"` : '')}>
@@ -68,7 +72,7 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
   return html`
   <div class="karte">
     <h1>Zugang beantragen</h1>
-    <p class="leise">Vereine und Personen aus Schuby können sich hier registrieren, um Räume zu buchen. Vereine können damit auch Veranstaltungen an anderen Orten eintragen. Das Gebäudemanagement und die Bürgermeisterin prüfen den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
+    <p class="leise">${regel.vereinPflicht ? 'Vereine' : 'Vereine und Personen'} aus Schuby können sich hier registrieren, um Räume zu buchen. ${regel.vereinPflicht ? 'Damit können Sie' : 'Vereine können damit'} auch Veranstaltungen an anderen Orten eintragen. Die Gemeinde prüft den Antrag. Nach der Zustimmung erhalten Sie Ihre Zugangskennung und legen selbst ein Passwort fest.</p>
     ${hinweis('fehler', fehler)}
     <form method="post" action="/registrieren" novalidate>
       <fieldset class="feld"><legend><h2>Ihre Angaben</h2></legend>
@@ -80,20 +84,30 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
         <div class="raster">
           ${feld('plz', 'Postleitzahl', 'text', { pflicht: true, auto: 'postal-code' })}
           ${feld('ort', 'Ort', 'text', { pflicht: true, auto: 'address-level2' })}
-          ${feld('telefon_festnetz', 'Telefon Festnetz', 'tel', { auto: 'tel' })}
-          ${feld('telefon_handy', 'Telefon Handy', 'tel', { auto: 'tel' })}
+        </div>
+        ${regel.telefonPflicht ? html`<p class="hilfe" id="telefon-hinweis">Bitte geben Sie mindestens eine Telefonnummer an, Festnetz oder Handy.</p>` : ''}
+        <div class="raster">
+          ${feld('telefon_festnetz', 'Telefon Festnetz', 'tel', { auto: 'tel', ohneZusatz: regel.telefonPflicht })}
+          ${feld('telefon_handy', 'Telefon Handy', 'tel', { auto: 'tel', ohneZusatz: regel.telefonPflicht })}
         </div>
         ${feld('email', 'E-Mail-Adresse', 'email', { pflicht: true, auto: 'email', hilfe: 'An diese Adresse schicken wir einen Bestätigungslink und später Ihre Zugangsdaten.' })}
       </fieldset>
-      <fieldset class="feld"><legend><h2>Verein</h2></legend>
-        <div class="feld"><label for="verein_id">Für welchen Verein buchen Sie oder tragen Sie Veranstaltungen ein? <span class="leise">(freiwillig)</span></label>
-          <select id="verein_id" name="verein_id">
-            <option value="">Kein Verein oder nicht in der Liste</option>
+      <fieldset class="feld"><legend><h2>Verein und Veranstaltungsgrund</h2></legend>
+        <div class="feld"><label for="verein_id">Für welchen Verein buchen Sie oder tragen Sie Veranstaltungen ein?</label>
+          <select id="verein_id" name="verein_id" ${regel.vereinPflicht ? html`required` : ''} ${feldfehler.verein_id ? html`aria-invalid="true" aria-describedby="verein_id-fehler"` : ''}>
+            <option value="">${regel.vereinPflicht ? 'Bitte wählen' : 'Kein Verein'}</option>
             ${liste.map((v) => html`<option value="${v.id}" ${String(werte.verein_id) === String(v.id) ? html`selected` : ''}>${v.name}</option>`)}
-          </select></div>
-        ${feld('verein_name_frei', 'Name des Vereins, falls nicht in der Liste', 'text')}
-        <div class="feld"><label for="zweck">Wofür möchten Sie die Räume nutzen? <span class="leise">(freiwillig)</span></label>
-          <textarea id="zweck" name="zweck">${werte.zweck || ''}</textarea></div>
+            ${regel.neuerVereinErlaubt ? html`<option value="${NEUER_VEREIN}" ${werte.verein_id === NEUER_VEREIN ? html`selected` : ''}>Neuer Verein (nicht gelistet)</option>` : ''}
+          </select>
+          ${feldfehler.verein_id ? html`<span class="fehlertext" id="verein_id-fehler">${feldfehler.verein_id}</span>` : ''}</div>
+        ${regel.neuerVereinErlaubt ? html`<div data-neuer-verein>
+          ${feld('verein_name_frei', 'Name des neuen Vereins', 'text', { ohneZusatz: true, hilfe: `Nur ausfüllen, wenn Ihr Verein nicht in der Liste steht. ${
+            regel.neuerVereinNurBm ? 'Über neue Vereine entscheidet die Bürgermeisterin.' : 'Neue Vereine werden mit der Zustimmung in die Liste aufgenommen.'}${
+            regel.okrMail ? ' Der Ortskulturring Schuby bekommt dazu eine E-Mail mit dem Namen des Vereins, Ihrem Namen, Ihrer Telefonnummer, Ihrer E-Mail-Adresse und dem Veranstaltungsgrund.' : ''}` })}</div>` : ''}
+        <div class="feld"><label for="zweck">Veranstaltungsgrund${regel.grundPflicht ? '' : html` <span class="leise">(freiwillig)</span>`}</label>
+          <span class="hilfe" id="zweck-hilfe">Wofür möchten Sie die Räume nutzen oder was möchten Sie veranstalten? Zum Beispiel Vereinssitzung, Chorprobe oder Vortrag.</span>
+          <textarea id="zweck" name="zweck" ${regel.grundPflicht ? html`required aria-required="true"` : ''} ${feldfehler.zweck ? html`aria-invalid="true" aria-describedby="zweck-fehler"` : html`aria-describedby="zweck-hilfe"`}>${werte.zweck || ''}</textarea>
+          ${feldfehler.zweck ? html`<span class="fehlertext" id="zweck-fehler">${feldfehler.zweck}</span>` : ''}</div>
       </fieldset>
 
       <section class="regelkasten" aria-labelledby="h-infos">
@@ -126,7 +140,7 @@ export async function registrierenSeite(request, env, sitzung) {
 
 const fertigSeite = (env, sitzung, zusatz = '') => seite({ titel: 'Antrag eingegangen', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
   <div class="karte schmal"><h1>Bitte bestätigen Sie Ihre E-Mail-Adresse</h1>
-    <p>Vielen Dank. Wir haben Ihnen einen Link geschickt. Erst wenn Sie ihn anklicken, geht Ihr Antrag an das Gebäudemanagement und die Bürgermeisterin. Der Link gilt 48 Stunden.</p>
+    <p>Vielen Dank. Wir haben Ihnen einen Link geschickt. Erst wenn Sie ihn anklicken, geht Ihr Antrag an die Gemeinde. Der Link gilt 48 Stunden.</p>
     ${zusatz}</div>` });
 
 export async function registrieren(request, env, sitzung) {
@@ -136,16 +150,26 @@ export async function registrieren(request, env, sitzung) {
   w.datenschutz = f.get('datenschutz') === '1';
   if (String(f.get('webseite') || '')) return fertigSeite(env, sitzung); // Falle für Spam-Programme
 
+  const [regel, liste] = await Promise.all([antragsregeln(env), vereine(env)]);
   const ff = {};
   const PFLICHT = { vorname: 'Ihren Vornamen', nachname: 'Ihren Nachnamen', strasse: 'Straße und Hausnummer', plz: 'die Postleitzahl', ort: 'den Ort' };
   for (const [k, t] of Object.entries(PFLICHT)) if (!w[k]) ff[k] = `Bitte geben Sie ${t} an.`;
   if (w.plz && !/^\d{5}$/.test(w.plz)) ff.plz = 'Die Postleitzahl hat fünf Ziffern.';
   if (!EMAIL.test(w.email)) ff.email = 'Bitte geben Sie eine gültige E-Mail-Adresse an.';
-  if (!w.telefon_festnetz && !w.telefon_handy) ff.telefon_festnetz = 'Bitte geben Sie mindestens eine Telefonnummer an.';
+  if (regel.telefonPflicht && !w.telefon_festnetz && !w.telefon_handy) ff.telefon_festnetz = 'Bitte geben Sie mindestens eine Telefonnummer an, Festnetz oder Handy.';
+  // Verein aus der Liste, neuer Verein oder (wenn erlaubt) keiner. Steht der eingetippte Name schon in der Liste, gilt dieser Verein.
+  if (!w.verein_id && w.verein_name_frei) w.verein_id = NEUER_VEREIN;
+  let verein = liste.find((v) => String(v.id) === w.verein_id);
+  if (w.verein_id === NEUER_VEREIN && regel.neuerVereinErlaubt) {
+    if (!w.verein_name_frei) ff.verein_name_frei = 'Bitte geben Sie den Namen Ihres Vereins an.';
+    else verein = liste.find((v) => gleicherName(v.name, w.verein_name_frei));
+  } else if (!verein && (w.verein_id || regel.vereinPflicht)) {
+    ff.verein_id = regel.neuerVereinErlaubt ? 'Bitte wählen Sie Ihren Verein oder „Neuer Verein“.' : 'Bitte wählen Sie Ihren Verein aus der Liste.';
+  }
+  if (regel.grundPflicht && !w.zweck) ff.zweck = 'Bitte geben Sie den Veranstaltungsgrund an.';
   if (!w.regeln) ff.regeln = 'Ohne Zustimmung zu den Nutzungsregeln können wir kein Konto anlegen.';
   if (!w.datenschutz) ff.datenschutz = 'Ohne Einverständnis zum Datenschutz können wir kein Konto anlegen.';
   if (Object.values(w).some((v) => typeof v === 'string' && v.length > 2000)) ff.zweck = 'Eine Angabe ist zu lang.';
-  const vereinId = /^\d+$/.test(w.verein_id) ? Number(w.verein_id) : null;
   if (Object.keys(ff).length) {
     return seite({ titel: 'Zugang beantragen', person: sitzung?.person, umgebung: env.UMGEBUNG, status: 400,
       inhalt: await formular(env, w, `Bitte prüfen Sie Ihre Angaben (${Object.keys(ff).length} ${Object.keys(ff).length === 1 ? 'Hinweis' : 'Hinweise'}).`, ff) });
@@ -164,8 +188,8 @@ export async function registrieren(request, env, sitzung) {
     `INSERT INTO registrierung (vorname, nachname, strasse, plz, ort, telefon_festnetz, telefon_handy, email, verein_id, verein_name_frei, zweck,
        regeln_bestaetigt_am, datenschutz_bestaetigt_am, email_token_hash)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?) RETURNING id`
-  ).bind(w.vorname, w.nachname, w.strasse, w.plz, w.ort, w.telefon_festnetz, w.telefon_handy, w.email, vereinId,
-    vereinId ? '' : w.verein_name_frei, w.zweck, await sha256Hex(token)).first();
+  ).bind(w.vorname, w.nachname, w.strasse, w.plz, w.ort, w.telefon_festnetz, w.telefon_handy, w.email, verein?.id ?? null,
+    verein ? '' : w.verein_name_frei, w.zweck, await sha256Hex(token)).first();
   await protokollieren(env, null, 'registrierung', neu.id, 'Antrag gestellt (Regeln und Datenschutz bestätigt)');
 
   const link = `${new URL(request.url).origin}/registrieren/bestaetigen?token=${encodeURIComponent(token)}`;
@@ -187,8 +211,14 @@ export async function bestaetigen(request, env, sitzung) {
   }
   await env.DB.prepare(`UPDATE registrierung SET status = 'offen', email_bestaetigt_am = datetime('now'), email_token_hash = NULL WHERE id = ?`).bind(r.id).run();
   await protokollieren(env, null, 'registrierung', r.id, 'E-Mail-Adresse bestätigt');
-  await anRollen(env, ['gebaeudemanager', 'buergermeister'], { art: 'registrierung_neu', registrierung: r, link: `${new URL(request.url).origin}/freigaben` });
+  const regel = await antragsregeln(env);
+  const neuerVerein = istNeuerVerein(r);
+  const nurBm = neuerVerein && regel.neuerVereinNurBm;
+  await anRollen(env, nurBm ? ['buergermeister'] : ['gebaeudemanager', 'buergermeister'], { art: 'registrierung_neu', registrierung: r, link: `${new URL(request.url).origin}/freigaben` });
+  if (neuerVerein && regel.okrMail && await mailSenden(env, { an: regel.okrMail, art: 'registrierung_neuer_verein', registrierung: r })) {
+    await protokollieren(env, null, 'registrierung', r.id, 'Ortskulturring über neuen Verein informiert');
+  }
   return seite({ titel: 'E-Mail bestätigt', person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
     <div class="karte schmal">${hinweis('ok', 'Ihre E-Mail-Adresse ist bestätigt.')}
-      <p>Ihr Antrag liegt jetzt beim Gebäudemanagement und bei der Bürgermeisterin. Sobald entschieden ist, bekommen Sie eine E-Mail. Bei Zustimmung enthält sie Ihre Zugangskennung und einen Link, mit dem Sie Ihr Passwort festlegen.</p></div>` });
+      <p>Ihr Antrag liegt jetzt ${nurBm ? '' : 'beim Gebäudemanagement und '}bei der Bürgermeisterin. Sobald entschieden ist, bekommen Sie eine E-Mail. Bei Zustimmung enthält sie Ihre Zugangskennung und einen Link, mit dem Sie Ihr Passwort festlegen.</p></div>` });
 }
