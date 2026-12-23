@@ -11,6 +11,7 @@
 import { einstellung, protokollieren } from './lib/anmeldung.js';
 import { mailSenden, mailVormerken, anRollen, ausgangAbarbeiten, mailKonfiguriert } from './lib/mail.js';
 import { jetzt, plusTage } from './lib/zeit.js';
+import { abmeldeLink } from './seiten/newsletter.js';
 
 const AUSWAHL = `SELECT t.*, r.bezeichnung AS raum_name, g.bezeichnung AS gebaeude_name, v.name AS verein_name
   FROM termin t JOIN raum r ON r.id = t.raum_id JOIN gebaeude g ON g.id = r.gebaeude_id LEFT JOIN verein v ON v.id = t.verein_id`;
@@ -62,8 +63,7 @@ export async function taeglich(env) {
       if (neue.length) {
         const empfaenger = (await env.DB.prepare(`SELECT * FROM newsletter WHERE status = 'aktiv'`).all()).results;
         for (const n of empfaenger) {
-          const abmeldeUrl = `${env.BASIS_URL}/newsletter/abmelden?id=${n.id}&s=${encodeURIComponent(n.abmelde_schluessel)}`;
-          await mailVormerken(env, { an: n.email, art: 'newsletter_neu', termine: neue, abmeldeUrl });
+          await mailVormerken(env, { an: n.email, art: 'newsletter_neu', termine: neue, abmeldeUrl: abmeldeLink(env, n) });
         }
         await env.DB.batch([
           ...raumtermine.map((t) => env.DB.prepare(`UPDATE termin SET newsletter_am = datetime('now') WHERE id = ?`).bind(t.id)),
