@@ -78,7 +78,8 @@ export async function vorlage(env, n) {
         return { betreff: 'Sie haben bereits einen Zugang', titel: 'Sie haben bereits einen Zugang',
           absaetze: [...anfang, 'Für diese Adresse gibt es schon ein Konto, deshalb haben wir keinen neuen Antrag angelegt. Melden Sie sich bitte mit Ihrer Zugangskennung oder Ihrer E-Mail-Adresse und Ihrem Passwort an.'],
           knopf: { text: 'Anmelden', url: `${basis(env)}/anmelden` },
-          nach: [`Passwort vergessen? Hier können Sie ein neues festlegen: ${basis(env)}/passwort-vergessen`, ignorieren] };
+          knopf2: { davor: 'Passwort vergessen? Dann können Sie hier ein neues festlegen.', text: 'Passwort zurücksetzen', url: `${basis(env)}/passwort-vergessen` },
+          nach: [ignorieren] };
       }
       if (n.fall === 'antrag') {
         return { betreff: 'Ihr Antrag liegt der Gemeinde schon vor', titel: 'Ihr Antrag liegt der Gemeinde schon vor',
@@ -318,6 +319,11 @@ export async function darstellen(env, v) {
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#4C7358;border-radius:24px">
       <a href="${esc(v.knopf.url)}" style="display:inline-block;padding:13px 26px;font-weight:700;font-size:16px;color:#FFFFFF;text-decoration:none">${esc(v.knopf.text)}</a>
     </td></tr></table>` : '';
+  // Zweiter Knopf, zurückhaltender: weiß mit grünem Rand
+  const knopf2 = v.knopf2?.url ? `${p(v.knopf2.davor)}
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#FFFFFF;border:2px solid #4C7358;border-radius:24px">
+      <a href="${esc(v.knopf2.url)}" style="display:inline-block;padding:11px 24px;font-weight:700;font-size:16px;color:#35593F;text-decoration:none">${esc(v.knopf2.text)}</a>
+    </td></tr></table>` : '';
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(v.betreff)}</title></head>
 <body style="margin:0;padding:0;background:#F6F7F2;font-family:'Atkinson Hyperlegible',Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F7F2"><tr><td align="center" style="padding:24px 12px">
@@ -330,7 +336,7 @@ export async function darstellen(env, v) {
     </td></tr>
     <tr><td style="padding:12px 28px 8px">
       <h1 style="font-family:'Fira Sans Condensed',Arial,sans-serif;font-size:26px;line-height:1.2;margin:0 0 16px;color:#141414">${esc(v.titel)}</h1>
-      ${(v.absaetze || []).map(p).join('')}${kachel}${knopf}${(v.nach || []).map(p).join('')}
+      ${(v.absaetze || []).map(p).join('')}${kachel}${knopf}${knopf2}${(v.nach || []).map(p).join('')}
     </td></tr>
     <tr><td style="padding:16px 28px 22px;border-top:1px solid #E3E6DF;font-size:13px;line-height:1.5;color:#3F4A3F">
       ${esc(anbieter)}${v.abmeldeUrl ? `<br><a href="${esc(v.abmeldeUrl)}" style="color:#35593F">Newsletter abbestellen</a>` : ''}
@@ -342,6 +348,7 @@ export async function darstellen(env, v) {
     ...(v.absaetze || []).flatMap((a) => [a, '']),
     ...(v.kachel ? [v.kachel.ueberschrift, ...v.kachel.zeilen.map(([k, w]) => (k ? `${k}: ${w}` : w)), ''] : []),
     ...(v.knopf?.url ? [`${v.knopf.text}: ${v.knopf.url}`, ''] : []),
+    ...(v.knopf2?.url ? [v.knopf2.davor, `${v.knopf2.text}: ${v.knopf2.url}`, ''] : []),
     ...(v.nach || []).flatMap((a) => [a, '']),
     '--', anbieter, ...(v.abmeldeUrl ? [`Newsletter abbestellen: ${v.abmeldeUrl}`] : []),
   ].join('\n');
