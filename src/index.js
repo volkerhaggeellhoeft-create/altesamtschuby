@@ -42,7 +42,6 @@ async function bearbeite(request, env, ctx) {
 
   // Öffentlich
   if (pfad === '/' && m === 'GET') return uebersicht.startseite(request, env, sitzung);
-  if (pfad === '/raeume') return registrierung.raeumeSeite(request, env, sitzung);
   const materialPfad = pfad.match(/^\/termin\/(\d+)\/material$/);
   if (materialPfad) {
     if (!sitzung) return weiter('/anmelden');
@@ -89,6 +88,9 @@ async function bearbeite(request, env, ctx) {
   if (pfad === '/passwort') return m === 'POST' ? konto.passwortSpeichern(request, env) : konto.passwortSeite(request, env);
   if (pfad === '/passwort-vergessen') return m === 'POST' ? konto.vergessenAnfordern(request, env, mailSenden) : konto.vergessenSeite(request, env);
   if (pfad === '/einrichtung') return konto.einrichtung(request, env);
+
+  // Rauminformationen (Plätze, Größe, Ausstattung) – nur angemeldet, für alle Rollen
+  if (pfad === '/raeume') return sitzung ? registrierung.raeumeSeite(request, env, sitzung) : weiter('/anmelden');
 
   // Buchen, eigene Termine, Freigaben – nur angemeldet
   if (['/buchen', '/meine-termine', '/freigaben'].some((x) => pfad === x || pfad.startsWith(`${x}/`))) {
