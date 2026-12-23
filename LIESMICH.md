@@ -65,6 +65,7 @@ Die Webseite ist zugleich eine installierbare App (PWA). Dieselbe Datenbank, die
 
 - `public/app.webmanifest`, `public/symbole/` Name, Farben und Symbole der App. Die Symbole stammen aus `public/wappen.png` (208 × 226 Pixel) und sollten neu erzeugt werden, sobald eine größere Originaldatei vorliegt.
 - `public/app.js` Menüknopf am Handy, Installationsknopf, Anmeldung des Service Workers. `public/sw.js` speichert nur feste Dateien und die Offline-Seite, nie Termine oder angemeldete Seiten. Ändert sich `public/offline.html`, in `sw.js` den Namen `altes-amt-1` hochzählen.
+- Name: Arbeitstitel „Treffpunkt Schuby“, unter dem Symbol „Treffpunkt“. Er steht in `src/lib/html.js` (`APP_NAME`, `APP_KURZNAME`), `public/app.webmanifest` und `public/offline.html`. Das Gebäude heißt weiter „Altes Amt Schuby“.
 - `/app` Anleitung zum Installieren.
 - Start am Handy (erkannt an „Mobi“ in der Browserkennung): Die Übersicht beginnt mit dem heutigen Tag. Steht heute nichts mehr an, zeigt sie den nächsten Tag mit Veranstaltungen (bis 120 Tage voraus) und einen Hinweis. Lag die installierte App über 30 Minuten im Hintergrund, beginnt sie wieder so. Am Computer bleibt es beim heutigen Tag.
 - Gestaltung am Handy (bis 720 Pixel Breite): untere Leiste mit den wichtigsten Zielen je Rolle (`leiste` in `src/lib/html.js`), alles Weitere unter „Mehr“, Datumsleiste und Terminkarten. Am Computer bleibt die Ansicht unverändert.

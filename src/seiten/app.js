@@ -8,7 +8,7 @@
  * Jede andere Nutzung, Weitergabe oder Nachnutzung ist nur mit seiner schriftlichen Zustimmung erlaubt.
  */
 // Anleitung: Raumverwaltung als App auf dem Handy installieren.
-import { html, roh, seite } from '../lib/html.js';
+import { APP_KURZNAME, html, roh, seite } from '../lib/html.js';
 
 // Kleine Bilder der Knöpfe, wie sie auf dem iPhone aussehen (eigene Zeichnungen)
 const BILDER = {
@@ -53,7 +53,7 @@ export function appSeite(env, sitzung) {
       <details class="version" data-ios="18" open><summary>iOS 18 und älter</summary><ol class="schritte">
         <li>In der Mitte der unteren Leiste auf ${bild('teilen')} <strong>Teilen</strong> tippen. Auf dem iPad steht das Symbol oben rechts.</li>${abschluss}
       </ol></details>
-      <p>Danach liegt das Wappen mit dem Namen <strong>Altes Amt</strong> auf dem Home-Bildschirm. Öffnen Sie die App ab jetzt immer darüber.</p>
+      <p>Danach liegt das Wappen mit dem Namen <strong>${APP_KURZNAME}</strong> auf dem Home-Bildschirm. Öffnen Sie die App ab jetzt immer darüber.</p>
     </div>
     <div class="karte schmal-breit">
       <h2>Sicherheit</h2>

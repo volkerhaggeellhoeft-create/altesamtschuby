@@ -9,6 +9,11 @@
  */
 // HTML-Bausteine. Alle Werte aus Datenbank oder Formular laufen über esc().
 
+// Name von App und Webseite (Arbeitstitel). Steht auch in public/app.webmanifest und public/offline.html.
+// Der Kurzname steht unter dem App-Symbol, dort ist nur Platz für etwa zwölf Zeichen.
+export const APP_NAME = 'Treffpunkt Schuby';
+export const APP_KURZNAME = 'Treffpunkt';
+
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -96,12 +101,12 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="author" content="Volker Hagge Ellhöft, Schuby">
-<title>${titel} · Raumverwaltung Altes Amt Schuby</title>
+<title>${titel} · ${APP_NAME}</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/wappen.png">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/symbole/apple-180.png">
-<meta name="apple-mobile-web-app-title" content="Altes Amt">
+<meta name="apple-mobile-web-app-title" content="${APP_KURZNAME}">
 <meta name="theme-color" content="#FFFFFF">
 <script src="/app.js"></script>
 </head>
@@ -111,7 +116,7 @@ ${umgebung === 'test' ? html`<div class="testband">Testsystem – keine echten B
 <header class="kopf"><div class="kopf-innen">
   <a class="marke" href="/">
     <img src="/wappen.png" alt="Wappen der Gemeinde Schuby" width="52" height="57">
-    <span><span class="marke-name">Altes Amt Schuby</span><span class="marke-zusatz">Raumverwaltung der Gemeinde Schuby</span></span>
+    <span><span class="marke-name">${APP_NAME}</span><span class="marke-zusatz">Raumverwaltung der Gemeinde Schuby</span></span>
   </a>
   ${person || aktiv === 'anmelden' ? '' : html`<a class="kopf-anmelden" href="/anmelden">Anmelden</a>`}
   <nav class="navi" id="navi" aria-label="Hauptnavigation">${navi}</nav>

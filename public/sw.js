@@ -10,7 +10,7 @@
 // Service Worker der Handy-App.
 // Gespeichert werden nur die Offline-Seite und feste Dateien (Gestaltung, Schriften, Wappen).
 // Seiten mit Terminen oder persönlichen Daten werden nie auf dem Gerät abgelegt.
-const SPEICHER = 'altes-amt-1';
+const SPEICHER = 'altes-amt-2';
 const OFFLINE = '/offline';
 const DATEIEN = ['/app.css', '/app.js', '/wappen.png', '/schriften/atkinson-400.woff2', '/schriften/atkinson-700.woff2', '/schriften/fira-condensed-700.woff2'];
 
