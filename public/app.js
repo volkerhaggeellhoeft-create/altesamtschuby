@@ -37,6 +37,36 @@ document.addEventListener('DOMContentLoaded', () => {
       if (knopf.getAttribute('aria-expanded') === 'true' && !navi.contains(e.target) && !knopf.contains(e.target)) setzen(false);
     });
   }
+  // Übersicht: Gebäude oder Raum gewählt, dann Räume und Termine sofort austauschen, ohne die Seite neu zu laden.
+  // Klappt das nicht, wird die Seite ganz normal aufgerufen.
+  const wahl = document.querySelector('[data-auswahl]');
+  if (wahl) {
+    let laufend = null;
+    wahl.addEventListener('change', async (e) => {
+      laufend?.abort();
+      const abruf = laufend = new AbortController();
+      const angaben = new URLSearchParams(new FormData(wahl));
+      if (e.target.id === 'gebaeude' || !angaben.get('raum')) angaben.delete('raum'); // neues Gebäude: wieder alle Räume
+      const adresse = `/?${angaben}`;
+      const teile = document.querySelectorAll('[data-ansicht]');
+      teile.forEach((t) => t.setAttribute('aria-busy', 'true'));
+      try {
+        const antwort = await fetch(adresse, { signal: abruf.signal });
+        if (!antwort.ok) throw new Error(antwort.status);
+        const neu = new DOMParser().parseFromString(await antwort.text(), 'text/html');
+        const paare = [...teile].map((t) => [t, neu.querySelector(`[data-ansicht="${t.dataset.ansicht}"]`)]);
+        if (paare.some(([, n]) => !n)) throw new Error('unvollständig');
+        const imRaumfeld = document.activeElement?.id === 'raum';
+        paare.forEach(([alt, n]) => alt.replaceWith(n));
+        if (imRaumfeld) document.getElementById('raum')?.focus({ preventScroll: true });
+        history.replaceState(null, '', adresse);
+        const name = [...wahl.querySelectorAll('select')].map((s) => s.selectedOptions[0].text).join(', ');
+        wahl.querySelector('[role="status"]').textContent = `Angezeigt: ${name}`;
+      } catch {
+        if (!abruf.signal.aborted) location.assign(adresse);
+      }
+    });
+  }
   // Anleitung auf /app: am iPhone zuerst das iPhone zeigen und nur die passende iOS-Version aufklappen
   const iphone = document.getElementById('anleitung-iphone');
   if (iphone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
@@ -54,6 +84,16 @@ document.addEventListener('DOMContentLoaded', () => {
     installationZeigen();
   }));
 });
+
+// Installierte App: Lag die Übersicht länger im Hintergrund, beim Öffnen wieder mit den aktuellen Terminen beginnen.
+if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  let verborgenSeit = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { verborgenSeit = Date.now(); return; }
+    const lange = verborgenSeit && Date.now() - verborgenSeit > 30 * 60 * 1000;
+    if (lange && location.pathname === '/' && navigator.onLine) location.replace('/');
+  });
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });

@@ -66,6 +66,7 @@ Die Webseite ist zugleich eine installierbare App (PWA). Dieselbe Datenbank, die
 - `public/app.webmanifest`, `public/symbole/` Name, Farben und Symbole der App. Die Symbole stammen aus `public/wappen.png` (208 × 226 Pixel) und sollten neu erzeugt werden, sobald eine größere Originaldatei vorliegt.
 - `public/app.js` Menüknopf am Handy, Installationsknopf, Anmeldung des Service Workers. `public/sw.js` speichert nur feste Dateien und die Offline-Seite, nie Termine oder angemeldete Seiten. Ändert sich `public/offline.html`, in `sw.js` den Namen `altes-amt-1` hochzählen.
 - `/app` Anleitung zum Installieren.
+- Start am Handy (erkannt an „Mobi“ in der Browserkennung): Die Übersicht beginnt mit dem heutigen Tag. Steht heute nichts mehr an, zeigt sie den nächsten Tag mit Veranstaltungen (bis 120 Tage voraus) und einen Hinweis. Lag die installierte App über 30 Minuten im Hintergrund, beginnt sie wieder so. Am Computer bleibt es beim heutigen Tag.
 - Gestaltung am Handy (bis 720 Pixel Breite): untere Leiste mit den wichtigsten Zielen je Rolle (`leiste` in `src/lib/html.js`), alles Weitere unter „Mehr“, Datumsleiste und Terminkarten. Am Computer bleibt die Ansicht unverändert.
 - Zielsysteme: alle Versionen mit Sicherheitsupdates, Stand 22.12.2026 Android 14 bis 17 und iOS 18, 26 und 27. Ältere Systeme werden nicht gesperrt.
 - Die installierte App hängt an der Internetadresse. Zieht die Seite auf eine eigene Domain um, muss die App dort neu installiert werden.
@@ -90,6 +91,13 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Beim Buchen, bei Serien (Vorschau) und bei Freigaben ist ein gesperrter Zeitraum nicht wählbar; ein Datenbank-Trigger („GESPERRT“) sichert das zusätzlich ab.
 - Übersicht: rot gestreifte Einträge „Gesperrt“ (mit Grund nur, wenn öffentlich), Legende ergänzt. Sperren lassen sich aufheben; abgesagte Termine bleiben abgesagt.
 - Lokal getestet: Pflichtfelder, Rückfrage, Absage/Ablehnung mit Mails, Raum ohne Sperre unberührt, Buchung im Sperrzeitraum abgewiesen, Serienvorschau markiert Sperre, Trigger, Aufheben, Teilsperre ohne Betroffene, Bucher erhält 403.
+
+## Gebäude- und Raumauswahl in der Übersicht
+
+- Gebäude (ab zwei Gebäuden) und Raum (ab zwei Räumen, sonst „Alle Räume“) stehen in einer eigenen Zeile über Datum und Ansicht. Nach der Auswahl tauscht `public/app.js` die mit `data-ansicht` markierten Bereiche aus (Räume, Termine, „Als Nächstes“, Datums- und Ansichtslinks), ohne die Seite neu zu laden. Tag und Ansicht bleiben erhalten, ein neues Gebäude beginnt mit „Alle Räume“. „Als Nächstes“ gilt immer für das ganze Gebäude.
+- Ohne JavaScript erscheint neben der Auswahl der Knopf „Anzeigen“. Schlägt der Abruf fehl, wird die Seite normal aufgerufen.
+- „Zurück zur Übersicht“ auf der Terminseite führt zum Gebäude des Termins.
+- Lokal getestet mit Chromium (1280, 412 und 320 Pixel): Tag, Woche, Liste, Gebäude ohne Räume, schnelles Umschalten, Zurück, Abruffehler, ohne JavaScript.
 
 ## Schritt 3 Teil C: Termine verlegen
 
