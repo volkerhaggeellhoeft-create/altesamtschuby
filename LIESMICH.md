@@ -135,3 +135,10 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Neue Einträge kommen in den täglichen Newsletter. In der Statistik zählen sie nicht mit, sie belegen keinen Raum.
 - Die bisherige Übersicht heißt im Menü „Raumbelegung“ (am Handy „Belegung“), „Raumbuchung beantragen“ heißt „Zugang beantragen“. „Räume“ steht am Handy unter „Mehr“, nur für Angemeldete.
 - Lokal getestet: Pflichtfelder, Rechte je Rolle und fremder Verein, nicht öffentliche und geplante Termine bleiben verborgen, Filter mit und ohne Neuladen, Kalenderdatei mit und ohne Ende, Newsletter, Mail beim Entfernen, Darstellung bei 320, 360 und 1280 Pixeln.
+
+## Regeln für „Zugang beantragen“
+
+- Migration `0012_antragsregeln.sql` (sechs Einträge in `einstellung`), Code: `src/lib/antragsregeln.js`. Änderbar im Pflegetool unter „Einstellungen und Texte“.
+- Pflicht sind immer Name, Anschrift und E-Mail-Adresse. Einstellbar: mindestens eine Telefonnummer, Veranstaltungsgrund, Verein (bei „Nein“ auch Privatpersonen).
+- Neue Vereine (nicht in der Liste): erlaubt ja/nein, Entscheidung durch die Bürgermeisterin allein ja/nein. Steht der eingetippte Name schon in der Liste, gilt der Antrag für diesen Verein.
+- Mail an den Ortskulturring, sobald die E-Mail-Adresse des Antragstellers bestätigt ist: Vereinsname, Veranstaltungsgrund, Name, Telefon und E-Mail-Adresse, keine Anschrift. Formular und Datenschutzseite weisen darauf hin. Ohne hinterlegte Adresse geht keine Mail raus.

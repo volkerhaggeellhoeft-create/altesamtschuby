@@ -13,6 +13,7 @@ import { html, roh, seite, hinweis, weiter, verboten, ungueltigesFormular } from
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { kennungErzeugen, einmalLinkErzeugen } from './konto.js';
 import { mailSenden } from '../lib/mail.js';
+import { REGEL_SCHLUESSEL, REGEL_MAIL } from '../lib/antragsregeln.js';
 
 // ---------- Auswahllisten ----------
 
@@ -178,7 +179,7 @@ export async function uebersicht(request, env, sitzung) {
   const kacheln = Object.entries(MODULE).filter(([, m]) => !m.versteckt && p.darf(m.recht))
     .map(([k, m]) => html`<a class="kachel" href="/pflege/${k}"><strong>${m.titel}</strong><span>${m.beschreibung}</span></a>`);
   if (p.darf('pflege.personen')) kacheln.push(html`<a class="kachel" href="/pflege/personen"><strong>Personen und Rollen</strong><span>Administrator, Gebäudemanager, Bürgermeisterin, Bucher</span></a>`);
-  if (p.darf('pflege.einstellungen')) kacheln.push(html`<a class="kachel" href="/pflege/einstellungen"><strong>Einstellungen und Texte</strong><span>Nutzungsregeln, Rauminformationen, Fristen</span></a>`);
+  if (p.darf('pflege.einstellungen')) kacheln.push(html`<a class="kachel" href="/pflege/einstellungen"><strong>Einstellungen und Texte</strong><span>Regeln für Zugangsanträge, Nutzungsregeln, Fristen</span></a>`);
   if (p.darf('protokoll.lesen')) kacheln.push(html`<a class="kachel" href="/pflege/protokoll"><strong>Änderungsprotokoll</strong><span>Wer hat wann was geändert</span></a>`);
   if (!kacheln.length) return verboten(env, sitzung);
   return seite({ titel: 'Pflegetool', person: p, aktiv: 'pflege', umgebung: env.UMGEBUNG,
@@ -446,10 +447,15 @@ export async function personStatus(request, env, sitzung, idText) {
 
 export async function einstellungen(request, env, sitzung) {
   if (!sitzung.person.darf('pflege.einstellungen')) return verboten(env, sitzung);
-  let meldung = '';
+  let meldung = '', fehler = '';
   if (request.method === 'POST') {
     const form = await request.formData();
     if (!csrfPruefen(form, sitzung)) return ungueltigesFormular(env, sitzung);
+    const okrMail = String(form.get(REGEL_MAIL) || '').trim();
+    if (okrMail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(okrMail)) {
+      form.delete(REGEL_MAIL);
+      fehler = `„${okrMail}“ ist keine gültige E-Mail-Adresse. Die Adresse des Ortskulturrings wurde nicht geändert.`;
+    }
     const alt = (await env.DB.prepare('SELECT schluessel, wert FROM einstellung').all()).results;
     const aenderungen = alt.filter((e) => form.has(e.schluessel) && String(form.get(e.schluessel)).trim() !== e.wert);
     for (const e of aenderungen) {
@@ -459,10 +465,20 @@ export async function einstellungen(request, env, sitzung) {
     }
     meldung = aenderungen.length ? `${aenderungen.length} Einstellung(en) gespeichert.` : 'Keine Änderungen.';
   }
-  const liste = (await env.DB.prepare('SELECT * FROM einstellung ORDER BY schluessel').all()).results;
+  const alle = (await env.DB.prepare('SELECT * FROM einstellung ORDER BY schluessel').all()).results;
+  const liste = alle.filter((e) => !REGEL_SCHLUESSEL.includes(e.schluessel));
+  const regeln = REGEL_SCHLUESSEL.map((k) => alle.find((e) => e.schluessel === k)).filter(Boolean);
   return seite({ titel: 'Einstellungen und Texte', person: sitzung.person, aktiv: 'pflege', umgebung: env.UMGEBUNG, inhalt: html`
-    <p><a href="/pflege">← Pflegetool</a></p><h1>Einstellungen und Texte</h1>${hinweis('ok', meldung)}
+    <p><a href="/pflege">← Pflegetool</a></p><h1>Einstellungen und Texte</h1>${hinweis('fehler', fehler)}${hinweis('ok', meldung)}
     <form method="post" action="/pflege/einstellungen" class="karte">${csrfFeld(sitzung)}
+      <h2>Regeln für „Zugang beantragen“</h2>
+      <p class="leise">Name, Anschrift und E-Mail-Adresse sind immer Pflicht. An die E-Mail-Adresse gehen der Bestätigungslink und die Zugangsdaten.</p>
+      ${regeln.map((e) => html`<div class="feld"><label for="e-${e.schluessel}">${e.beschreibung}</label>
+        ${e.schluessel === REGEL_MAIL
+          ? html`<input id="e-${e.schluessel}" name="${e.schluessel}" type="email" value="${e.wert}">`
+          : html`<select id="e-${e.schluessel}" name="${e.schluessel}">
+            <option value="1" ${e.wert === '1' ? roh('selected') : ''}>Ja</option><option value="0" ${e.wert === '1' ? '' : roh('selected')}>Nein</option></select>`}</div>`)}
+      <h2>Weitere Einstellungen und Texte</h2>
       ${liste.map((e) => html`<div class="feld"><label for="e-${e.schluessel}">${e.beschreibung || e.schluessel}</label>
         ${e.wert.length > 40 || ['nutzungsregeln', 'rauminformationen'].includes(e.schluessel)
           ? html`<textarea id="e-${e.schluessel}" name="${e.schluessel}">${e.wert}</textarea>`

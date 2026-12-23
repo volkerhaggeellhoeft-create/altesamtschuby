@@ -14,6 +14,7 @@ import { html, seite, hinweis, weiter, verboten, ungueltigesFormular } from '../
 import { protokollieren, csrfPruefen } from '../lib/anmeldung.js';
 import { jetzt, datumLang, datumKurz } from '../lib/zeit.js';
 import { konflikte, terminLaden } from '../lib/termine.js';
+import { antragsregeln, istNeuerVerein } from '../lib/antragsregeln.js';
 import { mailSenden, anRollen } from '../lib/mail.js';
 import { kennungErzeugen, einmalLinkErzeugen } from './konto.js';
 import { wuenscheBlock } from './verlegung.js';
@@ -89,6 +90,7 @@ async function anfragenBlock(env, sitzung) {
 async function registrierungenBlock(env, sitzung) {
   const p = sitzung.person;
   const istBm = p.darf('registrierung.entscheiden');
+  const { neuerVereinNurBm } = await antragsregeln(env);
   const liste = (await env.DB.prepare(
     `SELECT r.*, v.name AS verein_name, gm.vorname AS gm_vorname, gm.nachname AS gm_nachname
        FROM registrierung r LEFT JOIN verein v ON v.id = r.verein_id LEFT JOIN person gm ON gm.id = r.gm_person_id
@@ -96,16 +98,17 @@ async function registrierungenBlock(env, sitzung) {
   ).all()).results;
   const karte = (r) => html`
     <article class="anfrage" aria-labelledby="r-${r.id}">
-      <h3 id="r-${r.id}">${r.vorname} ${r.nachname}${r.verein_name || r.verein_name_frei ? html` <span class="leise">· ${r.verein_name || `${r.verein_name_frei} (noch nicht in der Vereinsliste)`}</span>` : ''}</h3>
+      <h3 id="r-${r.id}">${r.vorname} ${r.nachname}${r.verein_name || r.verein_name_frei ? html` <span class="leise">· ${r.verein_name || r.verein_name_frei}</span>` : ''}${istNeuerVerein(r) ? html` <span class="marke-status uebergeben">Neuer Verein</span>` : ''}</h3>
       <dl class="angaben">
         <dt>Anschrift</dt><dd>${r.strasse}, ${r.plz} ${r.ort}</dd>
         <dt>Telefon</dt><dd>${[r.telefon_festnetz && `Festnetz ${r.telefon_festnetz}`, r.telefon_handy && `Handy ${r.telefon_handy}`].filter(Boolean).join(' · ')}</dd>
         <dt>E-Mail</dt><dd><a href="mailto:${r.email}">${r.email}</a> <span class="leise">(bestätigt)</span></dd>
-        ${r.zweck ? html`<dt>Zweck</dt><dd>${r.zweck}</dd>` : ''}
+        ${r.zweck ? html`<dt>Veranstaltungsgrund</dt><dd>${r.zweck}</dd>` : ''}
         <dt>Regeln bestätigt</dt><dd>${datumKurz(r.regeln_bestaetigt_am.slice(0, 10))}</dd>
-        <dt>Gebäudemanagement</dt><dd>${ENTSCHEIDUNG[r.gm_entscheidung]}${r.gm_vorname ? html` (${r.gm_vorname} ${r.gm_nachname})` : ''}${r.gm_grund ? html`: ${r.gm_grund}` : ''}</dd>
+        <dt>Gebäudemanagement</dt><dd>${istNeuerVerein(r) && neuerVereinNurBm && r.gm_entscheidung === 'offen' ? 'entscheidet bei neuen Vereinen nicht mit' : ENTSCHEIDUNG[r.gm_entscheidung]}${r.gm_vorname ? html` (${r.gm_vorname} ${r.gm_nachname})` : ''}${r.gm_grund ? html`: ${r.gm_grund}` : ''}</dd>
         <dt>Bürgermeisterin</dt><dd>${ENTSCHEIDUNG[r.bm_entscheidung]}</dd>
       </dl>
+      ${!istBm && neuerVereinNurBm && istNeuerVerein(r) ? html`<p class="hinweis info">Dieser Verein steht nicht in der Vereinsliste. Über neue Vereine entscheidet die Bürgermeisterin.</p>` : html`
       <form method="post" action="/freigaben/registrierung/${r.id}">
         <input type="hidden" name="csrf" value="${sitzung.csrf}">
         <div class="feld"><label for="rgrund-${r.id}">Begründung <span class="leise">(nur bei Ablehnung)</span></label>
@@ -115,8 +118,8 @@ async function registrierungenBlock(env, sitzung) {
           <button class="knopf" type="submit" name="aktion" value="ablehnen">Endgültig ablehnen</button>` : html`
           <button class="knopf gruen" type="submit" name="aktion" value="zustimmen">${r.gm_entscheidung === 'zugestimmt' ? 'Zustimmung bleibt' : 'Zustimmen'}</button>
           <button class="knopf" type="submit" name="aktion" value="ablehnen">Ablehnen</button>`}</div>
-        <p class="hilfe">${istBm ? 'Ihre Zustimmung legt das Konto sofort an. Eine Ablehnung ist endgültig.' : 'Ihre Bewertung geht an die Bürgermeisterin. Sie entscheidet endgültig.'}</p>
-      </form>
+        <p class="hilfe">${istBm ? `Ihre Zustimmung legt das Konto sofort an${istNeuerVerein(r) ? ' und nimmt den Verein in die Vereinsliste auf' : ''}. Eine Ablehnung ist endgültig.` : 'Ihre Bewertung geht an die Bürgermeisterin. Sie entscheidet endgültig.'}</p>
+      </form>`}
     </article>`;
   return html`<section class="karte" aria-labelledby="h-reg">
     <h2 id="h-reg">Registrierungen <span class="zahl">${liste.length}</span></h2>
@@ -226,6 +229,11 @@ export async function registrierungEntscheiden(request, env, sitzung, idText) {
   if (!['zustimmen', 'ablehnen'].includes(aktion)) return zurueck('fehler', 'Unbekannte Aktion.');
   if (aktion === 'ablehnen' && !grund) return zurueck('fehler', `Bitte geben Sie für ${r.vorname} ${r.nachname} eine Begründung an.`);
   const name = `${r.vorname} ${r.nachname}`;
+
+  // Neuer Verein: je nach Einstellung entscheidet die Bürgermeisterin allein
+  if (!p.darf('registrierung.entscheiden') && istNeuerVerein(r) && (await antragsregeln(env)).neuerVereinNurBm) {
+    return zurueck('fehler', 'Über neue Vereine entscheidet die Bürgermeisterin.');
+  }
 
   // Gebäudemanager: Bewertung, die Bürgermeisterin entscheidet
   if (!p.darf('registrierung.entscheiden')) {

@@ -9,6 +9,7 @@
  */
 // Raumverwaltung Altes Amt Schuby – Einstiegspunkt (Cloudflare Worker)
 import { html, seite, weiter } from './lib/html.js';
+import { antragsregeln } from './lib/antragsregeln.js';
 import { sitzungLaden, einstellung } from './lib/anmeldung.js';
 import { mailSenden } from './lib/mail.js';
 import * as konto from './seiten/konto.js';
@@ -79,7 +80,8 @@ async function bearbeite(request, env, ctx) {
   if (pfad === '/registrieren/bestaetigen') return registrierung.bestaetigen(request, env, sitzung);
   if (pfad === '/app' && m === 'GET') return appSeite(env, sitzung);
   if (pfad === '/impressum') return rechtstext(env, sitzung, 'Impressum', ['Der vollständige Impressumstext wird vor dem Start ergänzt.']);
-  if (pfad === '/datenschutz') return rechtstext(env, sitzung, 'Datenschutz', ['Die vollständige Datenschutzerklärung wird vor dem Start ergänzt. Diese Seite lädt keine Inhalte von fremden Servern und setzt nur ein technisch nötiges Anmelde-Cookie.']);
+  if (pfad === '/datenschutz') return rechtstext(env, sitzung, 'Datenschutz', ['Die vollständige Datenschutzerklärung wird vor dem Start ergänzt. Diese Seite lädt keine Inhalte von fremden Servern und setzt nur ein technisch nötiges Anmelde-Cookie.',
+    ...((await antragsregeln(env)).okrMail ? ['Beantragt ein Verein einen Zugang, der noch nicht in der Vereinsliste steht, informieren wir den Ortskulturring Schuby per E-Mail. Die Mail enthält den Namen des Vereins, den Veranstaltungsgrund sowie Name, Telefonnummer und E-Mail-Adresse der antragstellenden Person. Die Anschrift geben wir nicht weiter.'] : [])]);
   if (pfad === '/barrierefreiheit') return rechtstext(env, sitzung, 'Erklärung zur Barrierefreiheit', ['Ziel ist die Konformität mit WCAG 2.1 AA (BITV 2.0). Die vollständige Erklärung wird vor dem Start ergänzt.']);
 
   // Konto
