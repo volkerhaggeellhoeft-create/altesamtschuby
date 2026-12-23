@@ -17,7 +17,7 @@ import { mailSenden, anRollen } from '../lib/mail.js';
 const FELDER = ['vorname', 'nachname', 'strasse', 'plz', 'ort', 'telefon_festnetz', 'telefon_handy', 'email', 'verein_id', 'verein_name_frei', 'zweck'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// ---------- Rauminformationen (auch öffentlich unter /raeume) ----------
+// ---------- Rauminformationen (nur angemeldet unter /raeume) ----------
 
 export async function raeumeMitInfos(env) {
   return (await env.DB.prepare(
@@ -56,8 +56,8 @@ async function vereine(env) {
 }
 
 async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
-  const [regeln, infos, raeume, liste] = await Promise.all([
-    einstellung(env, 'nutzungsregeln'), einstellung(env, 'rauminformationen'), raeumeMitInfos(env), vereine(env)]);
+  const [regeln, infos, liste] = await Promise.all([
+    einstellung(env, 'nutzungsregeln'), einstellung(env, 'rauminformationen'), vereine(env)]);
   const feld = (name, label, typ = 'text', extra = {}) => html`
     <div class="feld"><label for="${name}">${label}${extra.pflicht ? '' : html` <span class="leise">(freiwillig)</span>`}</label>
       ${extra.hilfe ? html`<span class="hilfe" id="${name}-hilfe">${extra.hilfe}</span>` : ''}
@@ -99,7 +99,7 @@ async function formular(env, werte = {}, fehler = '', feldfehler = {}) {
       <section class="regelkasten" aria-labelledby="h-infos">
         <h2 id="h-infos">Rauminformationen</h2>
         ${absaetze(infos)}
-        ${raumKarten(raeume)}
+        <p class="leise">Größe, Ausstattung und Barrierefreiheit der einzelnen Räume sehen Sie nach der Freigabe Ihres Zugangs unter „Räume“.</p>
       </section>
       <section class="regelkasten" aria-labelledby="h-regeln">
         <h2 id="h-regeln">Nutzungsregeln</h2>

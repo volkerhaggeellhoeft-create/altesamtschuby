@@ -44,7 +44,7 @@ Nicht lokal prüfbar: Datenleck-Prüfung (Netz im Testsystem gesperrt, greift au
 - `/freigaben`: Gebäudemanager bewertet, Bürgermeisterin entscheidet endgültig. Ihre Zustimmung legt das Konto (Rolle Bucher) an, ihre Ablehnung ist endgültig. Neue Vereinsnamen werden dabei in die Vereinsliste übernommen.
 - `/buchen`, `/meine-termine`: Anfrage mit Raum, Zeit, öffentlich ja/nein, Catering-Auswahl und Kontakt. Jede Anfrage ist zunächst „geplant“.
 - Freigabe: Gebäudemanager oder Bürgermeisterin geben frei oder lehnen mit Begründung ab. Bei Kollision kann der Gebäudemanager an die Bürgermeisterin übergeben. Wird eine von mehreren kollidierenden Anfragen freigegeben, werden die anderen automatisch abgelehnt. Die Datenbank verhindert doppelt belegte Räume.
-- `/`: öffentliche Übersicht (Tag, Woche, Liste), „Als Nächstes“, Termindetails `/termin/ID` und Kalenderdatei `/termin/ID/kalender.ics`. `/raeume` zeigt alle Räume mit Barrierefreiheit.
+- `/`: öffentliche Übersicht (Tag, Woche, Liste), „Als Nächstes“, Termindetails `/termin/ID` und Kalenderdatei `/termin/ID/kalender.ics`. `/raeume` zeigt alle Räume mit Ausstattung und Barrierefreiheit, nur nach Anmeldung.
 - Mails sind vorbereitet (`src/lib/mail.js`), der Versand über Gmail folgt in Teil B. Bis dahin zeigt das Testsystem Links direkt an.
 
 Lokal getestet: Buchung mit Prüfungen (Vergangenheit, Nutzungszeit, Pflichtfelder, CSRF), Rechte (Bucher ohne Freigabeseite), Kollision mit Übergabe an die Bürgermeisterin und automatischer Ablehnung, Sichtbarkeit (geplant blass, nicht öffentlich nur „Gebucht“, geplant und nicht öffentlich unsichtbar), Kalenderdatei mit Sommer- und Winterzeit, Registrierung mit Doppelfreigabe bis zur ersten Anmeldung, endgültige Ablehnung.
@@ -133,5 +133,5 @@ Lokal getestet mit Chromium in Handygröße (320 und 412 Pixel breit) für alle 
 - Bucher mit Verein tragen Veranstaltungen ihres Vereins mit freiem Ort ein, ändern und entfernen sie; das gilt für alle Konten desselben Vereins. Sie sind ohne Freigabe sofort sichtbar.
 - Gebäudemanager und Bürgermeisterin können für alle Vereine eintragen, ändern und entfernen. Entfernen sie den Eintrag eines Vereins, ist eine Begründung Pflicht; sie geht per Mail an die Person, die eingetragen hat.
 - Neue Einträge kommen in den täglichen Newsletter. In der Statistik zählen sie nicht mit, sie belegen keinen Raum.
-- Die bisherige Übersicht heißt im Menü „Raumbelegung“ (am Handy „Belegung“), „Raumbuchung beantragen“ heißt „Zugang beantragen“. „Räume“ steht am Handy unter „Mehr“.
+- Die bisherige Übersicht heißt im Menü „Raumbelegung“ (am Handy „Belegung“), „Raumbuchung beantragen“ heißt „Zugang beantragen“. „Räume“ steht am Handy unter „Mehr“, nur für Angemeldete.
 - Lokal getestet: Pflichtfelder, Rechte je Rolle und fremder Verein, nicht öffentliche und geplante Termine bleiben verborgen, Filter mit und ohne Neuladen, Kalenderdatei mit und ohne Ende, Newsletter, Mail beim Entfernen, Darstellung bei 320, 360 und 1280 Pixeln.

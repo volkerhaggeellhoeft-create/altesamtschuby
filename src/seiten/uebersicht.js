@@ -166,7 +166,7 @@ export async function startseite(request, env, sitzung) {
       <div class="zeile">
         ${person?.darf('termin.anfragen') ? html`<a class="knopf haupt gross" href="/buchen">Raum anfragen</a>`
           : person ? '' : html`<a class="knopf haupt gross" href="/registrieren">Raumbuchung beantragen</a>`}
-        <a class="knopf gross" href="/raeume">Räume ansehen</a>
+        ${person ? html`<a class="knopf gross" href="/raeume">Räume ansehen</a>` : ''}
       </div>
     </div>
     <aside class="naechstes ${naechste.length ? '' : 'ohne'}" data-ansicht="naechstes" aria-labelledby="h-naechstes">

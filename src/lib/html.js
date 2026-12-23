@@ -80,8 +80,8 @@ export function seite({ titel, inhalt, person = null, aktiv = '', umgebung = 'pr
   const navi = html`
       ${punkt('/', 'Raumbelegung', 'start')}
       ${punkt('/veranstaltungen', 'Veranstaltungen', 'veranstaltungen')}
-      ${punkt('/raeume', 'Räume', 'raeume')}
       ${person ? html`
+        ${punkt('/raeume', 'Räume', 'raeume')}
         ${person.darf('termin.anfragen') ? punkt('/buchen', 'Raum anfragen', 'buchen') : ''}
         ${person.darf('termin.anfragen') ? punkt('/meine-termine', 'Meine Termine', 'meine') : ''}
         ${person.darf('termin.freigeben') || person.darf('registrierung.bewerten') ? punkt('/freigaben', 'Freigaben', 'freigaben') : ''}
