@@ -30,6 +30,10 @@ import { appSeite } from './seiten/app.js';
 import { appManifest, offlineSeite } from './seiten/geraet.js';
 import { zeitgesteuert } from './zeitplan.js';
 
+// Browser rufen die Seite danach ein Jahr lang nur noch verschlüsselt auf (HSTS). Feste Dateien: public/_headers.
+const HSTS = 'max-age=31536000';
+const LOKAL = /^(localhost|\[.*\]|\d+(\.\d+){3})$/; // Testsystem auf dem eigenen Rechner
+
 async function rechtstext(env, sitzung, titel, absaetze) {
   const anbieter = await einstellung(env, 'impressum_anbieter', '');
   return seite({ titel, person: sitzung?.person, umgebung: env.UMGEBUNG, inhalt: html`
@@ -183,17 +187,28 @@ function nichtGefunden(env, sitzung) {
     inhalt: html`<div class="karte schmal"><h1>Seite nicht gefunden</h1><p><a href="/">Zur Startseite</a></p></div>` });
 }
 
+async function antworten(request, env, ctx) {
+  try {
+    return await bearbeite(request, env, ctx);
+  } catch (e) {
+    console.error(e);
+    return seite({ titel: 'Fehler', umgebung: env.UMGEBUNG, status: 500,
+      inhalt: html`<div class="karte schmal"><h1>Es ist ein Fehler aufgetreten</h1><p>Bitte versuchen Sie es später erneut.</p></div>` });
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     // Ohne eingetragene BASIS_URL gilt die Adresse, unter der die Seite gerade aufgerufen wird.
-    env = { ...env, BASIS_URL: (env.BASIS_URL || new URL(request.url).origin).replace(/\/+$/, '') };
-    try {
-      return await bearbeite(request, env, ctx);
-    } catch (e) {
-      console.error(e);
-      return seite({ titel: 'Fehler', umgebung: env.UMGEBUNG, status: 500,
-        inhalt: html`<div class="karte schmal"><h1>Es ist ein Fehler aufgetreten</h1><p>Bitte versuchen Sie es später erneut.</p></div>` });
+    const url = new URL(request.url);
+    if (url.protocol === 'http:' && !LOKAL.test(url.hostname)) {
+      url.protocol = 'https:';
+      return new Response(null, { status: 308, headers: { Location: url.href } });
     }
+    env = { ...env, BASIS_URL: (env.BASIS_URL || url.origin).replace(/\/+$/, '') };
+    const antwort = await antworten(request, env, ctx);
+    antwort.headers.set('Strict-Transport-Security', HSTS);
+    return antwort;
   },
   async scheduled(event, env, ctx) {
     env = { ...env, BASIS_URL: (env.BASIS_URL || '').replace(/\/+$/, '') };
